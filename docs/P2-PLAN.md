@@ -1,6 +1,6 @@
 # P2 — Motion design and specialist rendering
 
-Last updated 2026-11-27
+Last updated 2026-11-30
 
 Build on the canonical Project Graph, retained snapshots, Creative Host and verified media delivery. Keep each increment independently testable and leave the default renderer in place. A Host currently selects one renderer at launch and the timeline's visual clips are still PNGs. Single-shot rendering and multi-engine editing therefore have separate milestones. [Engine boundary](P1.5-PLAN.md#engine-boundary) · [Timeline editing](P1.3-PLAN.md#b--timeline-editing).
 
@@ -359,3 +359,31 @@ npm run verify:p2-4-d  # Verify existing same-checkout A and P2.3-C/D outputs.
 ```
 
 CI publishes `three-engine-edit-evidence` with the recovered MP4, edit report, standalone Manim descriptor, four cut PNGs, and the recovery evidence. P2.5 starts the separate optional Blender path without changing the default renderer. Human presentation review remains a separate final workstream.
+
+## P2.5 — Offline Blender
+
+| Step | Status | Completion evidence |
+| --- | --- | --- |
+| A — Bounded headless runtime | Implemented | A real offline Cycles CPU frame, typed limit and timeout failures, cleanup and a matching recovered frame |
+| B — Shared 3D shot | Next | Render an existing 3D scene with Blender for comparison against the established reference |
+| C — Optional replacement and recovery | Planned | Replace a retained shot through the P2.4 handoff and verify recovery |
+
+### A — Bounded headless runtime
+
+Blender is opt-in. This slice runs a small repository-owned Cycles CPU fixture using background mode, factory settings and disabled autorun. The Blender application reports offline mode and the Linux network namespace has no external interface. No new default renderer, public Host tool, or Project Graph Blender adapter is introduced.
+
+CI pins the Linux x64 Blender 4.3.2 release archive by SHA-256. The download happens during provisioning, before the offline process starts. The acceptance runs as the ordinary runner user under a delegated cgroup v2 service with a private network namespace. The probe checks a real decoded PNG, exercises a typed CPU limit and a wall-clock timeout, and verifies cleanup and successful recovery with matching decoded pixels. The artifact `blender-runtime-evidence` contains `blender.png`, `recovered.png`, and `evidence.json`.
+
+On a compatible Linux test environment, use an explicit binary and writable delegated cgroup parent:
+
+```sh
+npm run accept:p2-5-a -- --blender /absolute/path/to/blender --cgroup-parent /sys/fs/cgroup/path/to/delegation
+```
+
+A local check without a delegated cgroup is available as an explicit smoke mode. It uses a per-process CPU limit and does not substitute for CI's process-tree resource acceptance:
+
+```sh
+npm run accept:p2-5-a -- --local-smoke --blender /absolute/path/to/blender
+```
+
+[Acceptance](../scripts/blender-runtime-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml)
