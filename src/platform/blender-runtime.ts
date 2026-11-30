@@ -1,11 +1,12 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { constants } from "node:fs";
-import { access, mkdtemp, open, realpath, rm, statfs } from "node:fs/promises";
+import { access, mkdtemp, open, realpath, rm, statfs, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PNG } from "pngjs";
+import type { BlenderSharedShotInput } from "../renderers/blender/blender-shared-scene";
 
 const supervisor = fileURLToPath(new URL("./blender-runtime-supervisor.py", import.meta.url));
 const pngLimit = 1024 * 1024;
@@ -49,7 +50,7 @@ export interface BlenderRuntimeRunDetails extends Omit<GuardianReport, "cleanup"
   stressReached: boolean;
   cleanup: GuardianReport["cleanup"] & { workDirectoryRemoved: boolean };
 }
-export interface BlenderRuntimeEvidence extends Omit<BlenderRuntimeRunDetails, "rendererPid" | "networkMode" | "guardianNetworkNamespace"> {
+interface BlenderExecutionEvidence extends Omit<BlenderRuntimeRunDetails, "rendererPid" | "networkMode" | "guardianNetworkNamespace"> {
   schemaVersion: "1.0.0";
   version: string;
   headless: true;
@@ -61,11 +62,21 @@ export interface BlenderRuntimeEvidence extends Omit<BlenderRuntimeRunDetails, "
   rendererPid: number;
   engine: "CYCLES";
   device: "CPU";
+  threads: 1;
+}
+export interface BlenderRuntimeEvidence extends BlenderExecutionEvidence {
   width: 96;
   height: 64;
-  threads: 1;
   output: { sha256: string; sizeBytes: number };
 }
+export interface BlenderSharedShotEvidence extends BlenderExecutionEvidence {
+  width: number;
+  height: number;
+  fps: number;
+  frameCount: number;
+  inputHash: string;
+}
+export interface BlenderSharedShotFrame { frame: number; png: Uint8Array; sha256: string }
 export class BlenderRuntimeError extends Error {
   constructor(readonly code: string, message: string, readonly details?: BlenderRuntimeRunDetails) {
     super(message);
@@ -80,6 +91,8 @@ const positiveInteger = (value: unknown): value is number => typeof value === "n
 const absolute = (value: unknown): value is string => typeof value === "string" && isAbsolute(value) && !value.includes("\0");
 const validNamespace = (value: unknown): value is string => typeof value === "string" && /^net:\[\d+\]$/.test(value);
 const counter = (value: unknown): value is string => typeof value === "string" && /^\d+$/.test(value);
+const vector = (value: unknown) => Array.isArray(value) && value.length === 3 &&
+  value.every(n => typeof n === "number" && Number.isFinite(Math.fround(n)));
 
 interface Configuration {
   binary: string;
@@ -89,6 +102,7 @@ interface Configuration {
   timeoutMs: number;
   stressCpu: boolean;
 }
+type Workload = { kind: "probe" } | { kind: "shared-shot"; manifest: string };
 
 async function configure(options: BlenderRuntimeOptions): Promise<Configuration> {
   if (process.platform !== "linux") fail("PLATFORM", "The Blender probe requires Linux");
@@ -154,15 +168,19 @@ function resourceEvidence(report: GuardianReport, config: Configuration) {
     report.resources.memoryOomEvents === "0" && report.resources.memoryOomKills === "0";
 }
 
-/** Run one built-in CPU rendering smoke exercise, with verified no-network execution and bounded cleanup. */
-export async function runBlenderRuntimeProbe(options: BlenderRuntimeOptions = {}): Promise<{ png: Uint8Array; evidence: BlenderRuntimeEvidence }> {
+async function executeBlender<T>(
+  options: BlenderRuntimeOptions, workload: Workload,
+  consume: (directory: string, evidence: BlenderExecutionEvidence, fixture: Record<string, unknown>) => Promise<T>,
+): Promise<T> {
   if (options.signal?.aborted) fail("CANCELLED", "Blender probe was cancelled before launch");
   const config = await configure(options);
   const directory = await mkdtemp(join(options.temporaryDirectory ?? tmpdir(), "sciencemotion-blender-"));
   let details: BlenderRuntimeRunDetails | undefined;
   try {
+    if (workload.kind === "shared-shot") await writeFile(join(directory, "shot.json"), workload.manifest, { flag: "wx", mode: 0o600 });
     if (options.signal?.aborted) fail("CANCELLED", "Blender probe was cancelled before launch");
-    const child = spawn("/usr/bin/python3", ["-E", "-s", "-B", supervisor, String(process.pid), directory, JSON.stringify(config)], {
+    const child = spawn("/usr/bin/python3", ["-E", "-s", "-B", supervisor, String(process.pid), directory,
+      JSON.stringify({ ...config, workload: workload.kind })], {
       stdio: ["ignore", "pipe", "pipe"], env: { PATH: "/usr/bin:/bin", LC_ALL: "C.UTF-8" },
     });
     let stopped: "TIMEOUT" | "CANCELLED" | undefined, finished = false, launchError = false;
@@ -219,27 +237,75 @@ export async function runBlenderRuntimeProbe(options: BlenderRuntimeOptions = {}
         !validNamespace(fixture.networkNamespace) || !validNamespace(report.guardianNetworkNamespace) ||
         (report.networkMode !== "created" && report.networkMode !== "inherited") ||
         (fixture.networkNamespace === report.guardianNetworkNamespace) !== (report.networkMode === "inherited") ||
-        fixture.engine !== "CYCLES" || fixture.device !== "CPU" || fixture.width !== 96 || fixture.height !== 64 ||
+        fixture.engine !== "CYCLES" || fixture.device !== "CPU" ||
         fixture.threads !== 1 || !positiveInteger(report.rendererPid) || fixture.processId !== report.rendererPid ||
         fixture.stressReached !== false)
       return fail("OUTPUT_INVALID", "Blender did not report the fixed offline CPU fixture", details);
-    const png = await readBounded(join(directory, "probe.png"), pngLimit).catch(() =>
-      fail("OUTPUT_INVALID", "Blender did not produce a bounded preview PNG", details));
-    try {
-      if (png.readUInt32BE(16) !== 96 || png.readUInt32BE(20) !== 64) throw Error("Unexpected PNG dimensions");
-      const image = PNG.sync.read(png);
-      if (image.width !== 96 || image.height !== 64) throw Error("Unexpected PNG dimensions");
-    } catch { return fail("OUTPUT_INVALID", "Blender preview is not a decodable 96×64 PNG", details); }
-    const evidence: BlenderRuntimeEvidence = { ...details, schemaVersion: "1.0.0", version: fixture.version,
+    const evidence: BlenderExecutionEvidence = { ...details, schemaVersion: "1.0.0", version: fixture.version,
       headless: true, offline: true, networkInterfaces: ["lo"], networkNamespace: fixture.networkNamespace,
       networkMode: report.networkMode, guardianNetworkNamespace: report.guardianNetworkNamespace, rendererPid: report.rendererPid,
-      engine: "CYCLES", device: "CPU", width: 96, height: 64, threads: 1,
-      output: { sha256: createHash("sha256").update(png).digest("hex"), sizeBytes: png.byteLength } };
-    return { png, evidence };
+      engine: "CYCLES", device: "CPU", threads: 1 };
+    return await consume(directory, evidence, fixture);
   } finally {
     try {
       await rm(directory, { force: true, recursive: true });
       if (details) details.cleanup.workDirectoryRemoved = true;
     } catch { fail("CLEANUP", "Could not remove the Blender probe's private working directory", details); }
   }
+}
+
+async function readPng(path: string, width: number, height: number, details: BlenderRuntimeRunDetails) {
+  const png = await readBounded(path, pngLimit).catch(() =>
+    fail("OUTPUT_INVALID", "Blender did not produce a bounded PNG", details));
+  try {
+    if (png.readUInt32BE(16) !== width || png.readUInt32BE(20) !== height) throw Error("Unexpected PNG dimensions");
+    const image = PNG.sync.read(png);
+    if (image.width !== width || image.height !== height) throw Error("Unexpected PNG dimensions");
+  } catch { return fail("OUTPUT_INVALID", "Blender output is not a decodable PNG at the requested dimensions", details); }
+  return { png, sha256: createHash("sha256").update(png).digest("hex") };
+}
+
+/** Run one built-in CPU rendering smoke exercise, with verified no-network execution and bounded cleanup. */
+export async function runBlenderRuntimeProbe(options: BlenderRuntimeOptions = {}): Promise<{ png: Uint8Array; evidence: BlenderRuntimeEvidence }> {
+  return executeBlender(options, { kind: "probe" }, async (directory, details, fixture) => {
+    if (fixture.width !== 96 || fixture.height !== 64)
+      fail("OUTPUT_INVALID", "The Blender probe did not report its fixed dimensions", details);
+    const { png, sha256 } = await readPng(join(directory, "probe.png"), 96, 64, details);
+    return { png, evidence: { ...details, width: 96, height: 64, output: { sha256, sizeBytes: png.byteLength } } };
+  });
+}
+
+/** Render the normalized, finite camera-study subset through the same offline guardian as the probe. */
+export async function runBlenderSharedShot(input: BlenderSharedShotInput, options: BlenderRuntimeOptions = {}):
+  Promise<{ frames: BlenderSharedShotFrame[]; evidence: BlenderSharedShotEvidence }> {
+  if (input?.schemaVersion !== "1.0.0" || !input.model?.profile || !input.model.range ||
+      !Array.isArray(input.cameraFrames) || !Array.isArray(input.model.meshes) || !Array.isArray(input.model.lights))
+    return fail("CONFIG", "Use the normalized shared-shot data contract");
+  const { width, height, fps } = input.model.profile;
+  const { startFrame, durationFrames } = input.model.range;
+  if (options.stressCpu || width !== 640 || height !== 360 || fps !== 24 ||
+      !Number.isSafeInteger(startFrame) || startFrame < 0 ||
+      !positiveInteger(durationFrames) || durationFrames > 48 || startFrame + durationFrames > 1_000_000 ||
+      input.cameraFrames.length !== durationFrames || input.cameraFrames.some(pose =>
+        !pose || !vector(pose.position) || !vector(pose.rotationRadians)) ||
+      input.model.meshes.length < 1 || input.model.meshes.length > 2 || input.model.lights.length > 2)
+    fail("CONFIG", "Use finite sampled poses and up to 48 frames of the 640×360, 24 fps Blender camera study");
+  let manifest: string;
+  try { manifest = JSON.stringify(input); } catch { return fail("CONFIG", "The normalized Blender shot is not JSON data"); }
+  if (Buffer.byteLength(manifest) > 128 * 1024) fail("CONFIG", "The normalized Blender shot exceeds its manifest limit");
+  const inputHash = createHash("sha256").update(manifest).digest("hex");
+  return executeBlender({ cpuTimeMs: 60_000, timeoutMs: 90_000, ...options }, { kind: "shared-shot", manifest },
+    async (directory, details, fixture) => {
+      if (fixture.width !== width || fixture.height !== height || fixture.fps !== fps ||
+          !Array.isArray(fixture.frames) || fixture.frames.length !== durationFrames ||
+          fixture.frames.some((frame, index) => frame !== startFrame + index))
+        fail("OUTPUT_INVALID", "Blender did not report each requested source frame in order", details);
+      const frames: BlenderSharedShotFrame[] = [];
+      for (let i = 0; i < durationFrames; i++) {
+        if (options.signal?.aborted) fail("CANCELLED", "Blender was cancelled before frame verification", details);
+        const file = "frame-" + String(i).padStart(3, "0") + ".png";
+        frames.push({ frame: startFrame + i, ...await readPng(join(directory, file), width, height, details) });
+      }
+      return { frames, evidence: { ...details, width, height, fps, frameCount: durationFrames, inputHash } };
+    });
 }

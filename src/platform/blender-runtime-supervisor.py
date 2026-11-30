@@ -94,10 +94,18 @@ def main(expected_parent, directory, config):
                 seconds = report["resources"]["processCpuLimitSeconds"]
                 resource.setrlimit(resource.RLIMIT_CPU, (seconds, seconds + 1))
             os.chdir(directory)
+            workload = config["workload"]
+            if workload == "probe":
+                script = "blender-runtime-fixture.py"
+                args = [directory, "stress-cpu" if config["stressCpu"] else "render"]
+            elif workload == "shared-shot":
+                script = "blender-shared-shot.py"
+                args = [directory]
+            else:
+                raise ValueError("Unknown built-in Blender workload")
             argv = [config["binary"], "--background", "--factory-startup", "--disable-autoexec", "--offline-mode",
                     "--threads", "1", "--python-exit-code", "17", "--python",
-                    str(Path(__file__).with_name("blender-runtime-fixture.py").resolve()), "--", directory,
-                    "stress-cpu" if config["stressCpu"] else "render"]
+                    str(Path(__file__).with_name(script).resolve()), "--", *args]
             if report["networkMode"] == "created":
                 argv = ["/usr/bin/unshare", "--user", "--map-current-user", "--net", "--", *argv]
             # Do not inherit display, package, plugin, request, credential or proxy variables.

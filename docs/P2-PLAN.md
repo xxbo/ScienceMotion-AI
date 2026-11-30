@@ -365,8 +365,8 @@ CI publishes `three-engine-edit-evidence` with the recovered MP4, edit report, s
 | Step | Status | Completion evidence |
 | --- | --- | --- |
 | A — Bounded headless runtime | Implemented | A real offline Cycles CPU frame, typed limit and timeout failures, cleanup and a matching recovered frame |
-| B — Shared 3D shot | Next | Render an existing 3D scene with Blender for comparison against the established reference |
-| C — Optional replacement and recovery | Planned | Replace a retained shot through the P2.4 handoff and verify recovery |
+| B — Shared 3D shot | Implemented | Render the shared P2.2-C camera move with Blender and verify previews and the decoded 42-frame clip against the established Three.js reference |
+| C — Optional replacement and recovery | Next | Replace a retained shot through the P2.4 handoff and verify recovery |
 
 ### A — Bounded headless runtime
 
@@ -387,3 +387,19 @@ npm run accept:p2-5-a -- --local-smoke --blender /absolute/path/to/blender
 ```
 
 [Acceptance](../scripts/blender-runtime-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml)
+
+### B — Shared 3D shot
+
+Blender renders the same approved box-and-sphere snapshot and camera move as P2.2-C using the bounded offline runtime from A. The shared range is `[6, 48)` at 640 × 360 and 24 fps, with previews at source frames 6, 23, and 47. The 42-frame silent H.264 delivery lasts 1.75 seconds. The comparison checks the projected geometry and camera timing against the Three.js delivery, not pixel equality across engines with different shading.
+
+The archived snapshot and its Three.js job receipts bind the input to the same checkout. Both engines use the normalized geometry and the same source-frame camera samples. Each decoded silhouette must match an independent projection, and the two engines' decoded bounds must agree within 7 px. Both MP4 presentation clocks start at zero and have uniform frame intervals. The acceptance rejects stale snapshot identity and a frame placed at the wrong camera position.
+
+```sh
+npx remotion browser ensure
+npm run accept:p2-5-b -- --blender /absolute/path/to/blender --cgroup-parent /sys/fs/cgroup/path/to/delegation
+# Use verify:p2-5-b to reuse the same checkout's out/three-camera-motion/ reference.
+```
+
+As in A, `--local-smoke` explicitly selects the per-process local check in place of a delegated cgroup. CI renders a fresh P2.2-C reference in the Blender job and runs the Blender acceptance in its private network and delegated cgroup. The `blender-shared-shot-evidence` archive contains both MP4s, the paired previews, the approved snapshot, the normalized shot input, and the frame comparison report. The default renderer and the P2.4 editing handoff remain unchanged. C handles optional shot replacement and recovery.
+
+[Acceptance](../scripts/blender-shared-shot-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml)

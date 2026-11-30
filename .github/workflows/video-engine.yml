@@ -135,6 +135,33 @@ jobs:
           path: out/blender-runtime/
           if-no-files-found: error
 
+      - name: Prepare the Chromium and FFmpeg camera reference tools
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo sed -i -E 's@mirror\+file:/+etc/apt/apt-mirrors\.txt|http://[^[:space:]]+\.ec2\.archive\.ubuntu\.com/ubuntu/?@https://archive.ubuntu.com/ubuntu/@g' /etc/apt/sources.list.d/ubuntu.sources
+            apt_options=(-o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o Acquire::Languages=none)
+            sudo apt-get "${apt_options[@]}" update
+            sudo apt-get "${apt_options[@]}" install -y --no-install-recommends ffmpeg
+          fi
+          npx remotion browser ensure
+
+      - name: Render the shared Three.js camera reference
+        run: npm run accept:p2-2-c
+
+      - name: Render and compare the bounded offline Blender camera shot
+        id: blender-shared-shot
+        run: |
+          bash scripts/fixtures/with-render-cgroup-ci.sh --private-network \
+            scripts/blender-shared-shot-acceptance.ts --blender "$BLENDER_BINARY"
+
+      - name: Upload Blender shared-shot comparison evidence
+        if: ${{ !cancelled() && (steps.blender-shared-shot.outcome == 'success' || steps.blender-shared-shot.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-shared-shot-evidence
+          path: out/blender-shared-shot/
+          if-no-files-found: error
+
   render-performance-baseline:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
