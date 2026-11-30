@@ -162,6 +162,18 @@ jobs:
           path: out/blender-shared-shot/
           if-no-files-found: error
 
+      - name: Verify optional Blender shot replacement and recovery
+        id: blender-shot-replacement
+        run: npm run accept:p2-5-c
+
+      - name: Upload Blender shot replacement evidence
+        if: ${{ !cancelled() && (steps.blender-shot-replacement.outcome == 'success' || steps.blender-shot-replacement.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-shot-replacement-evidence
+          path: out/blender-shot-replacement/
+          if-no-files-found: error
+
   render-performance-baseline:
     runs-on: ubuntu-24.04
     timeout-minutes: 12

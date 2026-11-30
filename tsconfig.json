@@ -53,6 +53,7 @@
     "scripts/three-engine-edit-acceptance.ts",
     "scripts/blender-runtime-acceptance.ts",
     "scripts/blender-shared-shot-acceptance.ts",
+    "scripts/blender-shot-replacement-acceptance.ts",
     "scripts/catalogue-scale-acceptance.ts",
     "scripts/creative-host-server.ts",
     "scripts/ai-trial-acceptance.ts",
