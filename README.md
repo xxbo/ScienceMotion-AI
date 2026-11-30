@@ -169,6 +169,8 @@ Creative Host can opt into `SvgFfmpegProjectGraphRenderer` for a single shot of 
 
 `npm run accept:p2-4-c` losslessly trims both retained clips and reverses their order in a separate edit, verifying all 71 output frames. CI publishes `two-engine-edit-evidence`. [P2.4-C trim and frame mapping](docs/P2-PLAN.md#c--trim-and-reorder).
 
+`npm run accept:p2-4-d` admits the actual Manim clip, then verifies a 107-frame edit from all three engines and recovers it byte for byte after reopening without its sources. CI publishes `three-engine-edit-evidence`. [P2.4-D standalone admission and recovery](docs/P2-PLAN.md#d--manim-and-recovery).
+
 ## Design and documentation
 
 Content generation and rendering remain independent. Creative tools share the canonical Project Graph; renderers interpret approved data without rewriting meaning. Track executable tools, catalogue entries and visually verified outputs separately.

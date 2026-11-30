@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://xxbo.github.io/ScienceMotion-AI/schemas/standalone-shot-segment.schema.json",
+  "title": "Retained standalone shot segment",
+  "description": "A verified native MP4 from a standalone renderer, with input and evidence hashes rather than a Host job identity.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "projectId", "source", "origin", "renderer", "profile", "media"],
+  "properties": {
+    "schemaVersion": { "const": "1.1.0" },
+    "projectId": { "$ref": "https://xxbo.github.io/ScienceMotion-AI/schemas/retained-shot-segment.schema.json#/properties/projectId" },
+    "source": { "$ref": "https://xxbo.github.io/ScienceMotion-AI/schemas/retained-shot-segment.schema.json#/properties/source" },
+    "origin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "inputHash", "evidenceHash"],
+      "properties": {
+        "kind": { "const": "standalone" },
+        "inputHash": { "$ref": "https://xxbo.github.io/ScienceMotion-AI/schemas/retained-shot-segment.schema.json#/definitions/hash" },
+        "evidenceHash": { "$ref": "https://xxbo.github.io/ScienceMotion-AI/schemas/retained-shot-segment.schema.json#/definitions/hash" }
+      }
+    },
+    "renderer": { "$ref": "https://xxbo.github.io/ScienceMotion-AI/schemas/retained-shot-segment.schema.json#/properties/renderer" },
+    "profile": { "$ref": "https://xxbo.github.io/ScienceMotion-AI/schemas/retained-shot-segment.schema.json#/properties/profile" },
+    "media": { "$ref": "https://xxbo.github.io/ScienceMotion-AI/schemas/retained-shot-segment.schema.json#/properties/media" }
+  }
+}

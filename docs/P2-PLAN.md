@@ -296,7 +296,7 @@ CI downloads the actual `pendulum-replay-evidence` and `pendulum-math-evidence` 
 | A — Retained shot segments | Implemented | Versioned descriptors for two verified MP4s, with independent retention and byte-exact recovery after reopen |
 | B — Two-engine cut | Implemented | Append the two retained MP4s without re-encoding, then check the frame map, all 178 decoded frames and the cut point |
 | C — Trim and reorder | Implemented | Reverse the engine order, trim both retained segments, and verify every decoded frame without changing A or B |
-| D — Manim and recovery | Next | Admit the standalone Manim segment and verify rejection and reopen for the assembled cut |
+| D — Manim and recovery | Implemented | Admit the real standalone Manim segment, then retain and reopen a 107-frame three-engine edit without its source artifacts |
 
 ### A — Retained shot segments
 
@@ -341,4 +341,21 @@ npm run accept:p2-4-c
 npm run verify:p2-4-c  # Use A's and B's outputs from the same checkout.
 ```
 
-CI publishes `two-engine-edit-evidence` with the edited MP4, plan and frame hashes, two seam PNGs and the acceptance report. D will add Manim and test assembled-cut recovery.
+CI publishes `two-engine-edit-evidence` with the edited MP4, plan and frame hashes, two seam PNGs and the acceptance report.
+
+### D — Manim and recovery
+
+The standalone Manim clip uses a verified acceptance receipt, not a fabricated Host render job. It binds the original snapshot, scene, range, renderer, Manim input hash, evidence hash and native MP4. Intake checks the media bytes, clock and decoded RGB before retaining the descriptor, snapshot and video. A's existing Host descriptors and B and C's edit behavior remain intact. [Segment store](../src/platform/retained-shot-segment.ts).
+
+A three-engine edit uses ordered segment-local trims and preserves each original source binding in a versioned plan. The retained cut owns its verified report and exact MP4. A new process can recover them by content ID without opening the source segments or running the encoder again. This slice keeps the assembled result, not a complete archive for rendering or revising deleted source assets. [Cut store](../src/platform/retained-shot-cut.ts).
+
+Acceptance uses the same checkout's actual Remotion, Three.js and Manim footage. It places Three.js local frames `[17, 57)`, Manim `[29, 65)`, and Remotion `[5, 36)` into a 107-frame, 4.28-second edit at 640 × 360 and 25 fps. At the first cut, output 39 maps to Three.js source 63 and output 40 maps to Manim source 36. At the second, output 75 maps to Manim source 71 and output 76 maps to Remotion source 12. The verifier rejects stale Manim provenance, changed Manim bytes, a wrong decoded RGB claim, an invalid trim, an uncommitted cut ID, and corruption of the retained cut's MP4.
+
+The verifier releases and collects copies of the source segments in scratch storage, starts a separate process with source reads disabled, and recovers the exact report and MP4. The reopened video is independently decoded against all 107 selected frames, with both cuts checked on either side. Archived source footage is left unchanged. [Acceptance](../scripts/three-engine-edit-acceptance.ts).
+
+```sh
+npm run accept:p2-4-d  # Uses the same Manim setup as P2.3-D.
+npm run verify:p2-4-d  # Verify existing same-checkout A and P2.3-C/D outputs.
+```
+
+CI publishes `three-engine-edit-evidence` with the recovered MP4, edit report, standalone Manim descriptor, four cut PNGs, and the recovery evidence. P2.5 starts the separate optional Blender path without changing the default renderer. Human presentation review remains a separate final workstream.

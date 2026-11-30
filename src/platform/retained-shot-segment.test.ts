@@ -3,7 +3,7 @@ import test from "node:test";
 import { createPendulumReplayProject } from "../../scripts/fixtures/pendulum-replay-project";
 import type { ArtifactReference } from "../contracts/artifact-lifecycle";
 import type { RenderJobRecord, RenderJobSubmission } from "../contracts/render-job";
-import type { RetainedShotSegment } from "../contracts/retained-shot-segment";
+import type { RetainedShotSegment, StandaloneShotSegmentReceipt } from "../contracts/retained-shot-segment";
 import { InMemoryArtifactReferenceStore, LocalArtifactLifecycleManager } from "./artifact-lifecycle";
 import { InMemoryArtifactStore } from "./artifact-store";
 import { InMemorySnapshotStore } from "./project-snapshots";
@@ -95,4 +95,37 @@ test("pin batching rolls back only newly attached references if the final public
   assert.deepEqual((await refs.list()).map(reference => reference.role), ["snapshot"]);
   await assert.rejects(() => lifecycle.attachBatch([staged[1], { ...staged[2], artifactId: id }]), /does not exist/);
   assert.deepEqual((await refs.list()).map(reference => reference.role), ["snapshot"]);
+});
+
+test("standalone segment manifests record a producer proof without impersonating a Host job", () => {
+  const legacy = descriptor();
+  const origin = { kind: "standalone", inputHash: hash, evidenceHash: "b".repeat(64) } as const;
+  const standalone = { ...legacy, schemaVersion: "1.1.0", origin } as const;
+  assert.deepEqual(parseRetainedShotSegment(standalone), standalone);
+  assert.deepEqual(parseRetainedShotSegment(legacy), legacy);
+  assert.throws(() => parseRetainedShotSegment({ ...standalone, schemaVersion: "1.0.0" }), check("SCHEMA"));
+  assert.throws(() => parseRetainedShotSegment({ ...standalone, origin: { ...origin, jobId: "pretend-job" } }), check("SCHEMA"));
+  assert.throws(() => parseRetainedShotSegment({ ...standalone, origin: { ...origin, evidenceHash: "not-a-hash" } }), check("SCHEMA"));
+  assert.throws(() => parseRetainedShotSegment({ ...standalone, profile: { ...standalone.profile, width: 641 } }), check("SCHEMA"));
+});
+
+test("standalone admission fails closed before publishing on stale source, invalid receipt, invalid native profile and changed bytes", async () => {
+  const artifacts = new InMemoryArtifactStore(), refs = new InMemoryArtifactReferenceStore();
+  const store = new RetainedShotSegmentStore(artifacts, new LocalArtifactLifecycleManager(artifacts, refs));
+  const doc = createPendulumReplayProject(hash);
+  const snapshot = new InMemorySnapshotStore().save(doc, { id: "saved", createdAt: doc.project.createdAt });
+  const receipt: StandaloneShotSegmentReceipt = {
+    schemaVersion: "1.0.0", status: "passed", projectId: snapshot.projectId,
+    snapshot: { id: snapshot.id, revisionId: doc.revisions.at(-1)!.id, contentHash: snapshot.contentHash },
+    scope: { kind: "scene", id: doc.scenes[0].id }, range: { startFrame: 7, durationFrames: 89 },
+    profile: descriptor().profile, renderer: { id: "manim.pendulum-math", version: "1.0.0" },
+    inputHash: hash, evidenceHash: "b".repeat(64), media: { contentHash: hash, sizeBytes: 8, rgbHash: hash },
+  };
+  const bytes = Buffer.alloc(8);
+  await assert.rejects(() => store.retainStandalone({ ...snapshot, id: "another" }, receipt, bytes), check("SOURCE"));
+  await assert.rejects(() => store.retainStandalone(snapshot, { ...receipt, profile: { ...receipt.profile, fps: 24 } }, bytes), check("PROFILE"));
+  await assert.rejects(() => store.retainStandalone(snapshot, { ...receipt, range: { startFrame: 100, durationFrames: 89 } }, bytes), check("RANGE"));
+  await assert.rejects(() => store.retainStandalone(snapshot, { ...receipt, media: { ...receipt.media, rgbHash: "not-a-hash" } }, bytes), check("RECEIPT"));
+  await assert.rejects(() => store.retainStandalone(snapshot, receipt, bytes), check("INTEGRITY"));
+  assert.deepEqual([await artifacts.list(), await refs.list()], [[], []]);
 });

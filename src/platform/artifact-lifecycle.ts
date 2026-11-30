@@ -10,7 +10,7 @@ import { publishLocalFile } from "./local-file-publication";
 type Owner = Pick<ArtifactReference, "ownerType" | "ownerId">;
 type ReferenceInput = Omit<ArtifactReference, "id" | "createdAt">;
 type Query = { artifactId?: string; ownerType?: ArtifactReference["ownerType"]; ownerId?: string };
-const ownerTypes = new Set(["project", "tool-run", "plugin", "user", "snapshot", "transaction", "render-job", "shot-segment"]);
+const ownerTypes = new Set(["project", "tool-run", "plugin", "user", "snapshot", "transaction", "render-job", "shot-segment", "shot-cut"]);
 function assertReferenceId(id: string): string {
   if (!/^ref:[a-f0-9]{64}$/.test(id)) throw new Error("Invalid artifact reference ID");
   return id.slice(4);

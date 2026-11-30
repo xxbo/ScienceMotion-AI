@@ -6,7 +6,8 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import type { RetainedShotSegment } from "../contracts/retained-shot-segment";
 import {
-  SHOT_CUT_EDIT_VERSION, SHOT_CUT_VERSION, type ShotCutEditEntry, type ShotCutEditPlan, type ShotCutEditReport,
+  MULTI_ENGINE_SHOT_CUT_VERSION, SHOT_CUT_EDIT_VERSION, SHOT_CUT_VERSION, type MultiEngineShotCutPlan,
+  type MultiEngineShotCutReport, type ShotCutEditEntry, type ShotCutEditPlan, type ShotCutEditReport,
   type ShotCutEditSpan, type ShotCutFrame, type ShotCutPlan, type ShotCutReport, type ShotCutSpan,
 } from "../contracts/shot-cut";
 import { parseRetainedShotSegment, type RetainedShotSegmentStore } from "./retained-shot-segment";
@@ -43,18 +44,27 @@ export function planShotCut(sources: readonly { id: string; segment: RetainedSho
     spans: [span(0, first, 0), span(1, second, first.media.frameCount)] };
 }
 
-export function locateShotCutFrame(plan: Pick<ShotCutPlan, "spans" | "durationFrames">, outputFrame: number): ShotCutFrame {
+type ShotCutLayout<S extends ShotCutSpan = ShotCutSpan> = Pick<ShotCutPlan, "durationFrames"> & { spans: readonly S[] };
+
+function spanAt<S extends ShotCutSpan>(plan: ShotCutLayout<S>, outputFrame: number): S {
   if (!Number.isSafeInteger(outputFrame) || outputFrame < 0 || outputFrame >= plan.durationFrames)
     fail("RANGE", "The frame is outside the cut.");
   const current = plan.spans.find(({ output }) => outputFrame >= output.startFrame && outputFrame < output.startFrame + output.durationFrames);
   if (!current) fail("RANGE", "The frame has no retained source.");
-  const mediaFrame = outputFrame - current.output.startFrame;
-  return { outputFrame, segmentId: current.segmentId, mediaFrame, sourceFrame: current.source.range.startFrame + mediaFrame };
+  return current;
+}
+
+function mapFrame(span: ShotCutSpan, outputFrame: number, trimStart = 0): ShotCutFrame {
+  const mediaFrame = outputFrame - span.output.startFrame + trimStart;
+  return { outputFrame, segmentId: span.segmentId, mediaFrame, sourceFrame: span.source.range.startFrame + mediaFrame };
+}
+export function locateShotCutFrame(plan: ShotCutLayout, outputFrame: number): ShotCutFrame {
+  return mapFrame(spanAt(plan, outputFrame), outputFrame);
 }
 
 /** An ordinal comparison, not a set or a sample-based similarity check. */
 export function assertShotCutFrames(
-  plan: Pick<ShotCutPlan, "spans" | "durationFrames">, expected: readonly (readonly string[])[], actual: readonly string[],
+  plan: ShotCutLayout, expected: readonly (readonly string[])[], actual: readonly string[],
 ): void {
   if (expected.length !== plan.spans.length || expected.some((part, i) => part.length !== plan.spans[i].output.durationFrames) ||
       actual.length !== plan.durationFrames)
@@ -170,9 +180,9 @@ export async function assembleShotCut(
   } finally { await rm(work, { recursive: true, force: true }); }
 }
 
-function copyEditEntries(edit: readonly ShotCutEditEntry[]): ShotCutEditEntry[] {
-  if (!Array.isArray(edit) || edit.length !== 2)
-    fail("INPUT", "Provide two ordered edit entries.");
+function copyEditEntries(edit: readonly ShotCutEditEntry[], count: 2 | 3): ShotCutEditEntry[] {
+  if (!Array.isArray(edit) || edit.length !== count)
+    fail("INPUT", "Provide exactly " + count + " ordered edit entries.");
   return Array.from(edit, entry => {
     if (!entry || typeof entry.segmentId !== "string" || !idPattern.test(entry.segmentId))
       fail("INPUT", "Each edit entry needs a retained segment ID.");
@@ -184,44 +194,57 @@ function copyEditEntries(edit: readonly ShotCutEditEntry[]): ShotCutEditEntry[] 
   });
 }
 
-export function planShotCutEdit(
-  sources: readonly { id: string; segment: RetainedShotSegment }[], edit: readonly ShotCutEditEntry[],
-): ShotCutEditPlan {
-  const entries = copyEditEntries(edit);
-  const whole = planShotCut(entries.map(({ segmentId }) => {
+type CutSource = { id: string; segment: RetainedShotSegment };
+type PlacedCut = ShotCutLayout<ShotCutEditSpan> & Pick<ShotCutPlan, "profile">;
+
+function planPlacements(sources: readonly CutSource[], entries: readonly ShotCutEditEntry[]) {
+  const segments = entries.map(({ segmentId }) => {
     const source = sources.find(candidate => candidate.id === segmentId);
     if (!source) fail("SOURCE", "An edit refers to a segment that was not retained.");
-    return source;
-  }));
+    return parseRetainedShotSegment(source.segment);
+  });
+  const profile = segments[0].profile;
   let durationFrames = 0;
-  const placement = (i: 0 | 1): ShotCutEditSpan => {
-    const span = whole.spans[i], trim = entries[i].trim;
-    if (trim.durationFrames > span.output.durationFrames - trim.startFrame)
+  const spans = segments.map((segment, i): ShotCutEditSpan => {
+    if (segment.profile.width !== profile.width || segment.profile.height !== profile.height || segment.profile.fps !== profile.fps)
+      fail("PROFILE", "An edit needs the same native width, height and frame rate for every segment.");
+    const { trim, segmentId } = entries[i];
+    if (trim.durationFrames > segment.media.frameCount - trim.startFrame)
       fail("TRIM", "The trim extends outside its retained media.");
     const output = { startFrame: durationFrames, durationFrames: trim.durationFrames };
     durationFrames += trim.durationFrames;
-    return { ...span, trim, output };
-  };
-  const spans: ShotCutEditPlan["spans"] = [placement(0), placement(1)];
-  if (!Number.isSafeInteger(durationFrames)) fail("TRIM", "The edit frame count exceeds the supported integer range.");
-  return { schemaVersion: SHOT_CUT_EDIT_VERSION, profile: whole.profile, durationFrames, spans };
+    if (!Number.isSafeInteger(durationFrames)) fail("TRIM", "The edit frame count exceeds the supported integer range.");
+    return { segmentId, projectId: segment.projectId, source: segment.source, renderer: segment.renderer,
+      mediaArtifactId: segment.media.artifactId, trim, output };
+  });
+  return { profile, durationFrames, spans };
 }
 
+export function planShotCutEdit(sources: readonly CutSource[], edit: readonly ShotCutEditEntry[]): ShotCutEditPlan {
+  const { spans, ...layout } = planPlacements(sources, copyEditEntries(edit, 2));
+  return { schemaVersion: SHOT_CUT_EDIT_VERSION, ...layout, spans: [spans[0], spans[1]] };
+}
+
+export function planMultiEngineShotCut(sources: readonly CutSource[], edit: readonly ShotCutEditEntry[]): MultiEngineShotCutPlan {
+  const { spans, ...layout } = planPlacements(sources, copyEditEntries(edit, 3));
+  return { schemaVersion: MULTI_ENGINE_SHOT_CUT_VERSION, ...layout, spans: [spans[0], spans[1], spans[2]] };
+}
+
+function locatePlacedFrame(plan: PlacedCut, outputFrame: number) {
+  const span = spanAt(plan, outputFrame);
+  return mapFrame(span, outputFrame, span.trim.startFrame);
+}
 export function locateShotCutEditFrame(plan: ShotCutEditPlan, outputFrame: number): ShotCutFrame {
-  const located = locateShotCutFrame(plan, outputFrame);
-  const span = plan.spans[outputFrame < plan.spans[1].output.startFrame ? 0 : 1];
-  const offset = span.trim.startFrame;
-  return { ...located, mediaFrame: located.mediaFrame + offset, sourceFrame: located.sourceFrame + offset };
+  return locatePlacedFrame(plan, outputFrame);
+}
+export function locateMultiEngineShotCutFrame(plan: MultiEngineShotCutPlan, outputFrame: number): ShotCutFrame {
+  return locatePlacedFrame(plan, outputFrame);
 }
 
-/** Decode exact local selections and encode losslessly, so trims do not depend on source keyframes. */
-export async function assembleShotCutEdit(
-  store: Pick<RetainedShotSegmentStore, "read">, edit: readonly ShotCutEditEntry[], signal?: AbortSignal,
-): Promise<{ bytes: Uint8Array; report: ShotCutEditReport }> {
-  const request = copyEditEntries(edit);
-  const deadline = AbortSignal.any([AbortSignal.timeout(60_000), ...(signal ? [signal] : [])]);
-  const entries = await readCutSources(store, request.map(entry => entry.segmentId), deadline);
-  const plan = planShotCutEdit(entries, request), timescale = plan.profile.fps * ticksPerFrame;
+async function encodeVerifiedEdit(
+  entries: Awaited<ReturnType<typeof readCutSources>>, plan: PlacedCut, deadline: AbortSignal,
+) {
+  const timescale = plan.profile.fps * ticksPerFrame;
   const work = await mkdtemp(join(tmpdir(), "sciencemotion-shot-cut-edit-"));
   try {
     const inputs = [], expected = [], filters = [];
@@ -237,7 +260,8 @@ export async function assembleShotCutEdit(
       filters.push("[" + i + ":v:0]trim=start_frame=" + startFrame + ":end_frame=" + endFrame +
         ",setpts=PTS-STARTPTS[span" + i + "]");
     }
-    filters.push("[span0][span1]concat=n=2:v=1:a=0,settb=expr=1/" + timescale +
+    const pads = entries.map((_, i) => "[span" + i + "]").join("");
+    filters.push(pads + "concat=n=" + entries.length + ":v=1:a=0,settb=expr=1/" + timescale +
       ",setpts=N*" + ticksPerFrame + "[cut]");
     const output = join(work, "edit.mp4");
     await run("ffmpeg", [...ffmpegBase, ...inputs, "-filter_complex_threads", "1", "-filter_complex", filters.join(";"),
@@ -249,18 +273,45 @@ export async function assembleShotCutEdit(
     const actual = await frameHashes(output, plan, deadline);
     assertShotCutFrames(plan, expected, actual);
     const bytes = await readFile(output, { signal: deadline });
-    const nextFrame = plan.spans[1].output.startFrame;
-    const witness = (frame: number) => ({ ...locateShotCutEditFrame(plan, frame), rgbHash: actual[frame] });
-    return { bytes, report: { plan,
-      media: { mediaType: "video/mp4", codec: "h264", sampleEntry: "avc1", pixelFormat: "yuv420p", silent: true,
-        contentHash: sha(bytes), sizeBytes: bytes.length, frameCount: actual.length,
-        durationSeconds: plan.durationFrames / plan.profile.fps, timescale },
-      verification: { mode: "lossless-reencode", allDecodedFramesMatch: true, rgbFrameHashes: actual,
-        seam: { before: witness(nextFrame - 1), after: witness(nextFrame) } },
-    } };
+    const witness = (frame: number) => ({ ...locatePlacedFrame(plan, frame), rgbHash: actual[frame] });
+    const seams = plan.spans.slice(1).map(({ output: span }) =>
+      ({ before: witness(span.startFrame - 1), after: witness(span.startFrame) }));
+    const media: ShotCutEditReport["media"] = {
+      mediaType: "video/mp4", codec: "h264", sampleEntry: "avc1", pixelFormat: "yuv420p", silent: true,
+      contentHash: sha(bytes), sizeBytes: bytes.length, frameCount: actual.length,
+      durationSeconds: plan.durationFrames / plan.profile.fps, timescale,
+    };
+    return { bytes, media, seams, rgbFrameHashes: actual };
   } catch (error) {
     deadline.throwIfAborted();
     if (error instanceof ShotCutError) throw error;
     fail("MEDIA", error instanceof Error ? error.message : "Unable to assemble the verified shot cut edit.");
   } finally { await rm(work, { recursive: true, force: true }); }
+}
+
+/** Decode exact local selections and encode losslessly, so trims do not depend on source keyframes. */
+export async function assembleShotCutEdit(
+  store: Pick<RetainedShotSegmentStore, "read">, edit: readonly ShotCutEditEntry[], signal?: AbortSignal,
+): Promise<{ bytes: Uint8Array; report: ShotCutEditReport }> {
+  const request = copyEditEntries(edit, 2);
+  const deadline = AbortSignal.any([AbortSignal.timeout(60_000), ...(signal ? [signal] : [])]);
+  const entries = await readCutSources(store, request.map(entry => entry.segmentId), deadline);
+  const plan = planShotCutEdit(entries, request);
+  const { bytes, media, seams, rgbFrameHashes } = await encodeVerifiedEdit(entries, plan, deadline);
+  return { bytes, report: { plan, media, verification: {
+    mode: "lossless-reencode", allDecodedFramesMatch: true, rgbFrameHashes, seam: seams[0],
+  } } };
+}
+
+export async function assembleMultiEngineShotCut(
+  store: Pick<RetainedShotSegmentStore, "read">, edit: readonly ShotCutEditEntry[], signal?: AbortSignal,
+): Promise<{ bytes: Uint8Array; report: MultiEngineShotCutReport }> {
+  const request = copyEditEntries(edit, 3);
+  const deadline = AbortSignal.any([AbortSignal.timeout(60_000), ...(signal ? [signal] : [])]);
+  const entries = await readCutSources(store, request.map(entry => entry.segmentId), deadline);
+  const plan = planMultiEngineShotCut(entries, request);
+  const { bytes, media, seams, rgbFrameHashes } = await encodeVerifiedEdit(entries, plan, deadline);
+  return { bytes, report: { plan, media, verification: {
+    mode: "lossless-reencode", allDecodedFramesMatch: true, rgbFrameHashes, seams: [seams[0], seams[1]],
+  } } };
 }
