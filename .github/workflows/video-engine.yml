@@ -582,6 +582,18 @@ jobs:
           path: out/two-engine-cut/
           if-no-files-found: error
 
+      - name: Verify segment-local trims and reversed engine order
+        id: two-engine-edit
+        run: npm run verify:p2-4-c
+
+      - name: Upload verified two-engine edit evidence
+        if: ${{ !cancelled() && (steps.two-engine-edit.outcome == 'success' || steps.two-engine-edit.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: two-engine-edit-evidence
+          path: out/two-engine-edit/
+          if-no-files-found: error
+
       - name: Verify recorded AI trial and deterministic stdio replay
         # Replay is a regression of the retained interaction, not a new model trial.
         run: npm run accept:ai-trial

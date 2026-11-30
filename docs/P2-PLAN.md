@@ -295,8 +295,8 @@ CI downloads the actual `pendulum-replay-evidence` and `pendulum-math-evidence` 
 | --- | --- | --- |
 | A — Retained shot segments | Implemented | Versioned descriptors for two verified MP4s, with independent retention and byte-exact recovery after reopen |
 | B — Two-engine cut | Implemented | Append the two retained MP4s without re-encoding, then check the frame map, all 178 decoded frames and the cut point |
-| C — Trim and reorder | Next | Apply explicit segment-local trims and order changes while preserving inputs |
-| D — Manim and recovery | Planned | Admit the standalone Manim segment and verify rejection and reopen for the assembled cut |
+| C — Trim and reorder | Implemented | Reverse the engine order, trim both retained segments, and verify every decoded frame without changing A or B |
+| D — Manim and recovery | Next | Admit the standalone Manim segment and verify rejection and reopen for the assembled cut |
 
 ### A — Retained shot segments
 
@@ -326,4 +326,19 @@ npm run accept:p2-4-b
 npm run verify:p2-4-b  # Assemble from A's retained outputs for the same checkout.
 ```
 
-CI publishes `two-engine-cut-evidence` with the cut, plan and frame hashes, two seam PNGs and the acceptance report. C will add explicit segment-local trims and reorder an edit without changing its retained inputs. D will add Manim and test assembled-cut recovery.
+CI publishes `two-engine-cut-evidence` with the cut, plan and frame hashes, two seam PNGs and the acceptance report.
+
+### C — Trim and reorder
+
+`assembleShotCutEdit` accepts two ordered retained IDs, each paired with a nonempty half-open trim in **segment-local** frame coordinates. The plan keeps the original source binding intact, records the trim separately, and assigns contiguous output ranges. Output frames map to the retained media frame at `trim.startFrame + indexWithinSpan` and then to the original source frame. Negative, fractional, empty and out-of-range trims fail. No renderer, source write, retime, resize, transition or persistent edit is involved. [Plan contract](../src/contracts/shot-cut.ts) · [Assembly](../src/platform/shot-cut.ts).
+
+B's full-segment stream-copy path is unchanged. C selects the trimmed frames after decoding at the native profile, so the cut is not limited to the original H.264 keyframes. It losslessly encodes a separate silent H.264 MP4, checking the exact output clock and decoded RGB against the selected source frames. Lossless here describes the decoded frames relative to the already retained segments, not equality of the compressed bytes. Playback of the lossless H.264 profile depends on the player.
+
+Acceptance reverses B's order, placing Three.js local frames `[17, 57)` before Remotion local frames `[5, 36)`. The 640 × 360 edit contains 71 frames at 25 fps and lasts 2.84 s. At 1.60 s the output moves from frame 39, Three.js source frame 63, to frame 40, Remotion source frame 12. An independent decode checks all 71 frames against the corresponding B hashes. The check also covers every frame's source mapping and both cut previews, proves the retained descriptors, MP4s and source snapshot are unchanged, and leaves the B delivery intact. [Acceptance](../scripts/two-engine-edit-acceptance.ts).
+
+```sh
+npm run accept:p2-4-c
+npm run verify:p2-4-c  # Use A's and B's outputs from the same checkout.
+```
+
+CI publishes `two-engine-edit-evidence` with the edited MP4, plan and frame hashes, two seam PNGs and the acceptance report. D will add Manim and test assembled-cut recovery.

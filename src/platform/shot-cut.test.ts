@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { RetainedShotSegment } from "../contracts/retained-shot-segment";
 import type { RetainedShotSegmentStore } from "./retained-shot-segment";
-import { assembleShotCut, assertShotCutFrames, locateShotCutFrame, planShotCut } from "./shot-cut";
+import {
+  assembleShotCut, assembleShotCutEdit, assertShotCutFrames, locateShotCutEditFrame, locateShotCutFrame, planShotCut,
+  planShotCutEdit,
+} from "./shot-cut";
 
 const h = (digit: string) => digit.repeat(64);
 const id = (digit: string) => "sha256:" + h(digit);
@@ -69,4 +72,50 @@ test("a cancelled cut does not load any retained bytes", async () => {
   abort.abort(new Error("stop"));
   const store = { read: async () => { assert.fail("read should not start"); } };
   await assert.rejects(() => assembleShotCut(store, request.map(item => item.id), abort.signal), /stop/);
+});
+
+test("a reversed edit keeps full source bindings while mapping its local half-open trims", () => {
+  const edit = [
+    { segmentId: right.id, trim: { startFrame: 1, durationFrames: 1 } },
+    { segmentId: left.id, trim: { startFrame: 1, durationFrames: 2 } },
+  ];
+  const original = structuredClone(request);
+  const plan = planShotCutEdit(request, edit);
+  assert.equal(plan.schemaVersion, "1.1.0");
+  assert.equal(plan.durationFrames, 3);
+  assert.deepEqual(plan.spans.map(s => s.segmentId), [right.id, left.id]);
+  assert.deepEqual(plan.spans.map(s => s.source), [right.segment.source, left.segment.source]);
+  assert.deepEqual(plan.spans.map(s => s.output), [{ startFrame: 0, durationFrames: 1 }, { startFrame: 1, durationFrames: 2 }]);
+  assert.deepEqual([0, 1, 2].map(i => locateShotCutEditFrame(plan, i)), [
+    { outputFrame: 0, segmentId: right.id, mediaFrame: 1, sourceFrame: 22 },
+    { outputFrame: 1, segmentId: left.id, mediaFrame: 1, sourceFrame: 8 },
+    { outputFrame: 2, segmentId: left.id, mediaFrame: 2, sourceFrame: 9 },
+  ]);
+  assert.throws(() => locateShotCutEditFrame(plan, 3), check("RANGE"));
+  edit[0].trim.startFrame = 0;
+  assert.equal(plan.spans[0].trim.startFrame, 1);
+  plan.spans[1].source.range.startFrame = 0;
+  assert.deepEqual(request, original);
+});
+
+test("shot cut edits reject invalid local trims, unknown IDs and incompatible profiles", () => {
+  const second = { segmentId: right.id, trim: { startFrame: 0, durationFrames: 1 } };
+  for (const [startFrame, durationFrames] of [[-1, 1], [0, 0], [0.5, 1], [1, 1.5], [3, 1], [2, 2], [1, Number.MAX_SAFE_INTEGER]])
+    assert.throws(() => planShotCutEdit(request, [{ segmentId: left.id, trim: { startFrame, durationFrames } }, second]), check("TRIM"));
+  const first = { segmentId: left.id, trim: { startFrame: 0, durationFrames: 1 } };
+  assert.throws(() => planShotCutEdit(request, [first]), check("INPUT"));
+  assert.throws(() => planShotCutEdit(request, [first, { ...second, segmentId: id("c") }]), check("SOURCE"));
+  const mismatched = { ...right, segment: { ...right.segment, profile: { ...right.segment.profile, fps: 30 } } };
+  assert.throws(() => planShotCutEdit([left, mismatched], [first, second]), check("PROFILE"));
+});
+
+test("rejects malformed trims and pre-cancelled edit requests before reading a retained source", async () => {
+  const entries = request.map(item => ({ segmentId: item.id, trim: { startFrame: 1, durationFrames: 1 } }));
+  const store = { read: async () => { assert.fail("read should not start"); } };
+  await assert.rejects(() => assembleShotCutEdit(store, [
+    { ...entries[0], trim: { startFrame: -1, durationFrames: 1 } }, entries[1],
+  ]), check("TRIM"));
+  const abort = new AbortController();
+  abort.abort(new Error("cancel edited cut"));
+  await assert.rejects(() => assembleShotCutEdit(store, entries, abort.signal), /cancel edited cut/);
 });
