@@ -1,9 +1,14 @@
 import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import type { ArtifactKind, ArtifactRecord, ArtifactStore } from "../contracts/artifact";
-import { MULTI_ENGINE_SHOT_CUT_VERSION, type MultiEngineShotCutReport, type ShotCutEditEntry } from "../contracts/shot-cut";
+import type { RetainedShotSegment } from "../contracts/retained-shot-segment";
+import {
+  MULTI_ENGINE_SHOT_CUT_VERSION, type MultiEngineShotCutPlan, type RetainedShotCutReport, type ShotCutEditEntry,
+  type ShotCutReplacement,
+} from "../contracts/shot-cut";
 import type { LocalArtifactLifecycleManager } from "./artifact-lifecycle";
-import type { RetainedShotSegmentStore } from "./retained-shot-segment";
-import { assembleMultiEngineShotCut, locateMultiEngineShotCutFrame } from "./shot-cut";
+import { parseRetainedShotSegment, type RetainedShotSegmentStore } from "./retained-shot-segment";
+import { assembleMultiEngineShotCut, locateMultiEngineShotCutFrame, ShotCutError } from "./shot-cut";
 
 const reportMediaType = "application/json";
 const videoMediaType = "video/mp4";
@@ -25,7 +30,7 @@ export class RetainedShotCutError extends Error {
   }
 }
 
-function encodeReport(report: MultiEngineShotCutReport): Uint8Array {
+function encodeReport(report: RetainedShotCutReport): Uint8Array {
   const canonical = JSON.stringify(report, (_key, data: unknown) =>
     data && typeof data === "object" && !Array.isArray(data)
       ? Object.fromEntries(Object.entries(data).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0))
@@ -35,9 +40,9 @@ function encodeReport(report: MultiEngineShotCutReport): Uint8Array {
   return bytes;
 }
 
-function decodeReport(bytes: Uint8Array): MultiEngineShotCutReport {
+function decodeReport(bytes: Uint8Array): RetainedShotCutReport {
   try {
-    const report = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as MultiEngineShotCutReport;
+    const report = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as RetainedShotCutReport;
     const { plan, media, verification } = report, { width, height, fps } = plan.profile;
     const { rgbFrameHashes, seams } = verification;
     if (plan.schemaVersion !== MULTI_ENGINE_SHOT_CUT_VERSION || !isInteger(width) || width % 2 ||
@@ -65,6 +70,12 @@ function decodeReport(bytes: Uint8Array): MultiEngineShotCutReport {
       cursor += output.durationFrames;
     }
     if (cursor !== plan.durationFrames) throw Error("The placements do not cover the cut");
+    if (report.replacement !== undefined) {
+      const { baseCutId, spanIndex, originalSegmentId, replacementSegmentId } = report.replacement;
+      if (Object.keys(report.replacement).length !== 4 || !isId(baseCutId) || !isInteger(spanIndex, 0) || spanIndex > 2 ||
+          !isId(originalSegmentId) || !isId(replacementSegmentId) || originalSegmentId === replacementSegmentId ||
+          plan.spans[spanIndex].segmentId !== replacementSegmentId) throw Error("Invalid replacement lineage");
+    }
     for (const [i, { before, after }] of seams.entries()) {
       const start = plan.spans[i + 1].output.startFrame;
       for (const [frame, marks] of [[start - 1, before], [start, after]] as const) {
@@ -88,6 +99,29 @@ function verifyRecord(record: ArtifactRecord, id: string, kind: ArtifactKind, me
     throw new RetainedShotCutError("INTEGRITY", "The retained cut artifact metadata differs from its identity.");
 }
 
+function validateChoice(choice: ShotCutReplacement): ShotCutReplacement {
+  if (!choice || !isInteger(choice.spanIndex, 0) || choice.spanIndex > 2 || !isId(choice.segmentId))
+    throw new ShotCutError("SHOT_CUT_REPLACEMENT_INPUT", "Select one placement and a retained segment ID.");
+  return { spanIndex: choice.spanIndex, segmentId: choice.segmentId };
+}
+
+/** Only substitute a rendition of the same original source frames at the same native profile. */
+export function planShotReplacement(
+  base: MultiEngineShotCutPlan, choice: ShotCutReplacement, alternate: { id: string; segment: RetainedShotSegment },
+): ShotCutEditEntry[] {
+  const { spanIndex, segmentId } = validateChoice(choice);
+  const original = base.spans[spanIndex];
+  if (!original || alternate.id !== segmentId || original.segmentId === segmentId)
+    throw new ShotCutError("SHOT_CUT_REPLACEMENT_INPUT", "Use a different retained segment for the selected placement.");
+  const segment = parseRetainedShotSegment(alternate.segment);
+  const { width, height, fps } = base.profile;
+  if (segment.profile.width !== width || segment.profile.height !== height || segment.profile.fps !== fps)
+    throw new ShotCutError("SHOT_CUT_REPLACEMENT_PROFILE", "The replacement must keep the exact native dimensions and frame rate.");
+  if (segment.projectId !== original.projectId || !isDeepStrictEqual(segment.source, original.source))
+    throw new ShotCutError("SHOT_CUT_REPLACEMENT_SOURCE", "The replacement must bind the same immutable snapshot, scope and full source range.");
+  return base.spans.map((span, i) => ({ segmentId: i === spanIndex ? segmentId : span.segmentId, trim: { ...span.trim } }));
+}
+
 /** Owns the verified report and final video, independently of the input segments' owners. */
 export class RetainedShotCutStore {
   constructor(
@@ -98,6 +132,38 @@ export class RetainedShotCutStore {
 
   async retain(edit: readonly ShotCutEditEntry[], signal?: AbortSignal) {
     const { bytes: videoBytes, report } = await assembleMultiEngineShotCut(this.segments, edit, signal);
+    return this.publish(videoBytes, report, signal);
+  }
+
+  /** Create and verify a distinct retained variant. Its base stays readable by its original ID. */
+  async replaceShot(baseCutId: string, choice: ShotCutReplacement, signal?: AbortSignal) {
+    const selected = validateChoice(choice), { spanIndex, segmentId } = selected;
+    signal?.throwIfAborted();
+    const base = (await this.read(baseCutId)).report;
+    if (base.plan.spans[spanIndex].segmentId === segmentId)
+      throw new ShotCutError("SHOT_CUT_REPLACEMENT_INPUT", "The selected placement already uses this retained segment.");
+    signal?.throwIfAborted();
+    const alternate = await this.segments.read(segmentId);
+    signal?.throwIfAborted();
+    const edit = planShotReplacement(base.plan, selected, { id: alternate.record.id, segment: alternate.segment });
+    // Assemble exactly the verified choice even if other work is changing retention concurrently.
+    const retained = { read: (id: string) => id === segmentId ? Promise.resolve(alternate) : this.segments.read(id) };
+    const { bytes, report } = await assembleMultiEngineShotCut(retained, edit, signal);
+    const original = base.plan.spans[spanIndex];
+    const expectedSpans = base.plan.spans.map((span, i) => i === spanIndex ? {
+      ...span, segmentId, renderer: alternate.segment.renderer, mediaArtifactId: alternate.segment.media.artifactId,
+    } : span);
+    const { startFrame, durationFrames } = original.output;
+    if (!isDeepStrictEqual(report.plan, { ...base.plan, spans: expectedSpans }) ||
+        report.verification.rgbFrameHashes.some((hash, frame) =>
+          (frame < startFrame || frame >= startFrame + durationFrames) && hash !== base.verification.rgbFrameHashes[frame]))
+      throw new ShotCutError("SHOT_CUT_REPLACEMENT_FRAMES", "Replacement must keep every other placement and decoded frame unchanged.");
+    return this.publish(bytes, {
+      ...report, replacement: { baseCutId, spanIndex, originalSegmentId: original.segmentId, replacementSegmentId: segmentId },
+    }, signal);
+  }
+
+  private async publish(videoBytes: Uint8Array, report: RetainedShotCutReport, signal?: AbortSignal) {
     const reportBytes = encodeReport(report), videoId = idFor(videoBytes), reportId = idFor(reportBytes);
     decodeReport(reportBytes);
     signal?.throwIfAborted();
@@ -105,7 +171,8 @@ export class RetainedShotCutStore {
       provenance: { sourceArtifactIds: report.plan.spans.map(span => span.mediaArtifactId) } });
     verifyRecord(video, videoId, "video", videoMediaType, videoBytes.byteLength);
     const record = await this.artifacts.put({ bytes: reportBytes, kind: "data", mediaType: reportMediaType,
-      provenance: { sourceArtifactIds: [videoId, ...report.plan.spans.map(span => span.segmentId)] } });
+      provenance: { sourceArtifactIds: [videoId, ...(report.replacement ? [report.replacement.baseCutId] : []),
+        ...report.plan.spans.map(span => span.segmentId)] } });
     verifyRecord(record, reportId, "data", reportMediaType, reportBytes.byteLength);
     signal?.throwIfAborted();
     // The report reference is the publication marker and is attached last under the lifecycle lock.

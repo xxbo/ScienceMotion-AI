@@ -93,3 +93,21 @@ export interface MultiEngineShotCutReport {
     seams: [ShotCutEditReport["verification"]["seam"], ShotCutEditReport["verification"]["seam"]];
   };
 }
+
+export interface ShotCutReplacement {
+  /** Zero-based placement ordinal, not a source or output frame number. */
+  spanIndex: number;
+  segmentId: string;
+}
+
+export interface ShotCutReplacementLineage {
+  baseCutId: string;
+  spanIndex: number;
+  originalSegmentId: string;
+  replacementSegmentId: string;
+}
+
+/** The placement and frame-evidence format is unchanged. A variant adds only lineage. */
+export interface RetainedShotCutReport extends MultiEngineShotCutReport {
+  replacement?: ShotCutReplacementLineage;
+}

@@ -366,7 +366,7 @@ CI publishes `three-engine-edit-evidence` with the recovered MP4, edit report, s
 | --- | --- | --- |
 | A — Bounded headless runtime | Implemented | A real offline Cycles CPU frame, typed limit and timeout failures, cleanup and a matching recovered frame |
 | B — Shared 3D shot | Implemented | Render the shared P2.2-C camera move with Blender and verify previews and the decoded 42-frame clip against the established Three.js reference |
-| C — Optional replacement and recovery | Next | Replace a retained shot through the P2.4 handoff and verify recovery |
+| C — Optional replacement and recovery | Implemented | Retain the original Three.js edit and a matching Blender alternate, then recover both by content ID |
 
 ### A — Bounded headless runtime
 
@@ -400,6 +400,26 @@ npm run accept:p2-5-b -- --blender /absolute/path/to/blender --cgroup-parent /sy
 # Use verify:p2-5-b to reuse the same checkout's out/three-camera-motion/ reference.
 ```
 
-As in A, `--local-smoke` explicitly selects the per-process local check in place of a delegated cgroup. CI renders a fresh P2.2-C reference in the Blender job and runs the Blender acceptance in its private network and delegated cgroup. The `blender-shared-shot-evidence` archive contains both MP4s, the paired previews, the approved snapshot, the normalized shot input, and the frame comparison report. The default renderer and the P2.4 editing handoff remain unchanged. C handles optional shot replacement and recovery.
+As in A, `--local-smoke` explicitly selects the per-process local check in place of a delegated cgroup. CI renders a fresh P2.2-C reference in the Blender job and runs the Blender acceptance in its private network and delegated cgroup. The `blender-shared-shot-evidence` archive contains both MP4s, the paired previews, the approved snapshot, the normalized shot input, and the frame comparison report. B does not change the default renderer or replace edits.
 
 [Acceptance](../scripts/blender-shared-shot-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml)
+
+### C — Optional replacement and recovery
+
+The verifier uses B's two approved, same-checkout deliveries at 640 × 360 and 24 fps. It preserves the actual Three.js Host job receipt and admits Blender through the P2.4 standalone handoff, binding its normalized input and evidence to the same immutable snapshot. `RetainedShotCutStore.replaceShot` explicitly replaces one retained placement. The project, snapshot identity, scope, retained source range, and native profile must all agree. The report identifies the original cut, placement index, and original and replacement segment IDs. No default or automatic substitution, remap, resize, or retime is introduced. [Cut store](../src/platform/retained-shot-cut.ts).
+
+The baseline uses the Three.js segment at local ranges `[0, 14)`, `[14, 28)`, and `[28, 42)`. The alternate uses Blender only for the middle range, corresponding to source frames `[20, 34)`. Both edits are 42 frames and last 1.75 seconds, with seams between output frames 13 and 14, and between 27 and 28. The verifier checks both output clocks and seam mappings, compares the decoded middle frames to the selected source render, and confirms the neighboring frames are unchanged.
+
+The lossless edit path explicitly writes one native frame interval for every H.264 packet, including the last packet. This preserves the exact 24 fps clock without dropping, duplicating or retiming frames. The full-stream copy path is unchanged.
+
+Both cuts are retained independently. In scratch storage, the verifier releases and collects the copied inputs, then reopens the two exact reports and MP4s by content ID in a fresh process without source reads or rerendering. The baseline remains available, and the B archive is not modified.
+
+```sh
+npm run accept:p2-5-c
+# Verify a different directory containing the same checkout's B archive:
+npm run accept:p2-5-c -- --reference /absolute/path/to/blender-shared-shot
+```
+
+CI runs this check immediately after B in the existing Blender job. It publishes `blender-shot-replacement-evidence` with the original and alternate MP4s, their retained reports, both segment descriptors, seam previews and verification evidence. This closes P2.5. P2.6-A is the background audio track handoff.
+
+[Acceptance](../scripts/blender-shot-replacement-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml)

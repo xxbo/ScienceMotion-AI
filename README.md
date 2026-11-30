@@ -175,6 +175,8 @@ Creative Host can opt into `SvgFfmpegProjectGraphRenderer` for a single shot of 
 
 `npm run accept:p2-5-b` compares real Blender and Three.js deliveries of the same approved camera shot, including three paired previews and all 42 decoded frames. CI publishes `blender-shared-shot-evidence`. [P2.5-B shared 3D shot](docs/P2-PLAN.md#b--shared-3d-shot).
 
+`npm run accept:p2-5-c` uses B's artifacts from the same checkout to verify an optional Blender replacement. It checks the original and alternate edits frame by frame and reopens both by content ID without rerendering. CI publishes `blender-shot-replacement-evidence`. [P2.5-C optional replacement](docs/P2-PLAN.md#c--optional-replacement-and-recovery).
+
 ## Design and documentation
 
 Content generation and rendering remain independent. Creative tools share the canonical Project Graph; renderers interpret approved data without rewriting meaning. Track executable tools, catalogue entries and visually verified outputs separately.

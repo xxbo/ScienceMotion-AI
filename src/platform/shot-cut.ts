@@ -268,7 +268,9 @@ async function encodeVerifiedEdit(
       "-map", "[cut]", "-map_metadata", "-1", "-c:v", "libx264", "-threads", "1", "-preset", "ultrafast",
       "-qp", "0", "-pix_fmt", "yuv420p", "-fps_mode", "passthrough", "-enc_time_base", "1:" + timescale,
       "-tag:v", "avc1", "-movflags", "+faststart", "-video_track_timescale", String(timescale),
-      "-movie_timescale", String(timescale), output], childOptions(deadline));
+      // PTS alone does not assign the final packet's duration after concat at 24 fps.
+      // Set the native tick duration without inserting frames or moving their timestamps.
+      "-movie_timescale", String(timescale), "-bsf:v", "setts=duration=" + ticksPerFrame, output], childOptions(deadline));
     await verifyCutClock(output, plan, timescale, deadline, "avc1");
     const actual = await frameHashes(output, plan, deadline);
     assertShotCutFrames(plan, expected, actual);
