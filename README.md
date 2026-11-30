@@ -173,6 +173,8 @@ Creative Host can opt into `SvgFfmpegProjectGraphRenderer` for a single shot of 
 
 `npm run accept:p2-5-a` probes the opt-in, offline Blender runtime with a real Cycles CPU frame, resource failures and recovery. CI pins Blender 4.3.2 and publishes `blender-runtime-evidence`. [P2.5-A setup and scope](docs/P2-PLAN.md#a--bounded-headless-runtime).
 
+`npm run accept:p2-5-b` compares real Blender and Three.js deliveries of the same approved camera shot, including three paired previews and all 42 decoded frames. CI publishes `blender-shared-shot-evidence`. [P2.5-B shared 3D shot](docs/P2-PLAN.md#b--shared-3d-shot).
+
 ## Design and documentation
 
 Content generation and rendering remain independent. Creative tools share the canonical Project Graph; renderers interpret approved data without rewriting meaning. Track executable tools, catalogue entries and visually verified outputs separately.
