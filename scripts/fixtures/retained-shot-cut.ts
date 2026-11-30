@@ -32,6 +32,14 @@ export function previewRgbHash(bytes: Buffer): string {
   return sha(rgb);
 }
 
+/** Open independently backed instances over the same scratch directories. */
+export function openRetainedCutStores(work: string) {
+  const artifacts = new FileSystemArtifactStore(join(work, "artifacts"));
+  const refs = new FileSystemArtifactReferenceStore(join(work, "references"));
+  const lifecycle = new LocalArtifactLifecycleManager(artifacts, refs);
+  return { artifacts, refs, lifecycle, segments: new RetainedShotSegmentStore(artifacts, lifecycle) };
+}
+
 /** Rehydrate A's exact identities from same-checkout receipts and bytes, without invoking a renderer. */
 export async function rehydrateRetainedCutInputs(work: string, checkout: string) {
   const snapshotFile = join(input, "source-snapshot.json"), snapshotBytes = await readFile(snapshotFile);
@@ -41,13 +49,8 @@ export async function rehydrateRetainedCutInputs(work: string, checkout: string)
   };
   assert.deepEqual([a.checkout, a.status, a.profile, a.range, a.segments.map(row => row.engine)],
     [checkout, "passed", profile, range, engines]);
-  const artifactPath = join(work, "artifacts"), referencePath = join(work, "references");
-  const openSegments = () => {
-    const artifacts = new FileSystemArtifactStore(artifactPath);
-    const refs = new FileSystemArtifactReferenceStore(referencePath);
-    return new RetainedShotSegmentStore(artifacts, new LocalArtifactLifecycleManager(artifacts, refs));
-  };
-  const artifacts = new FileSystemArtifactStore(artifactPath), writer = openSegments();
+  const { artifacts, segments: writer } = openRetainedCutStores(work);
+  const openSegments = () => openRetainedCutStores(work).segments;
   const inputs: {
     id: string; mediaHash: string; engine: (typeof engines)[number]; renderer: RetainedShotSegment["renderer"];
   }[] = [];

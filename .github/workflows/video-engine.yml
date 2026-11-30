@@ -752,3 +752,21 @@ jobs:
           name: pendulum-alignment-evidence
           path: out/pendulum-alignment/
           if-no-files-found: error
+
+      - name: Download source-bound Remotion and Three.js segments
+        uses: actions/download-artifact@v4
+        with:
+          name: retained-shot-segment-evidence
+          path: out/retained-shot-segments/
+
+      - name: Verify the three-engine edit and reopen from retained artifacts
+        id: three-engine-edit
+        run: npm run verify:p2-4-d
+
+      - name: Upload verified three-engine edit and recovery evidence
+        if: ${{ !cancelled() && (steps.three-engine-edit.outcome == 'success' || steps.three-engine-edit.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: three-engine-edit-evidence
+          path: out/three-engine-edit/
+          if-no-files-found: error

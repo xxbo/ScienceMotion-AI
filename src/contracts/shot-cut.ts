@@ -77,3 +77,19 @@ export interface ShotCutEditReport {
   media: Omit<ShotCutReport["media"], "sampleEntry"> & { sampleEntry: "avc1" };
   verification: Omit<ShotCutReport["verification"], "mode"> & { mode: "lossless-reencode" };
 }
+
+export const MULTI_ENGINE_SHOT_CUT_VERSION = "1.2.0" as const;
+
+/** P2.4-D adds a third retained source without changing the B and C report versions. */
+export interface MultiEngineShotCutPlan extends Omit<ShotCutEditPlan, "schemaVersion" | "spans"> {
+  schemaVersion: typeof MULTI_ENGINE_SHOT_CUT_VERSION;
+  spans: [ShotCutEditSpan, ShotCutEditSpan, ShotCutEditSpan];
+}
+
+export interface MultiEngineShotCutReport {
+  plan: MultiEngineShotCutPlan;
+  media: ShotCutEditReport["media"];
+  verification: Omit<ShotCutEditReport["verification"], "seam"> & {
+    seams: [ShotCutEditReport["verification"]["seam"], ShotCutEditReport["verification"]["seam"]];
+  };
+}

@@ -62,6 +62,8 @@
     "verify:p2-4-b": "tsx scripts/two-engine-cut-acceptance.ts",
     "accept:p2-4-c": "npm run accept:p2-4-b && npm run verify:p2-4-c",
     "verify:p2-4-c": "tsx scripts/two-engine-edit-acceptance.ts",
+    "accept:p2-4-d": "npm run accept:p2-4-c && tsx scripts/pendulum-math-acceptance.ts && npm run verify:p2-4-d",
+    "verify:p2-4-d": "tsx scripts/three-engine-edit-acceptance.ts",
     "accept:catalogue-scale": "tsx scripts/catalogue-scale-acceptance.ts",
     "host:stdio": "tsx scripts/creative-host-server.ts",
     "accept:ai-trial": "tsx scripts/ai-trial-acceptance.ts",

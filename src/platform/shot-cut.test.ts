@@ -4,7 +4,7 @@ import type { RetainedShotSegment } from "../contracts/retained-shot-segment";
 import type { RetainedShotSegmentStore } from "./retained-shot-segment";
 import {
   assembleShotCut, assembleShotCutEdit, assertShotCutFrames, locateShotCutEditFrame, locateShotCutFrame, planShotCut,
-  planShotCutEdit,
+  planShotCutEdit, locateMultiEngineShotCutFrame, planMultiEngineShotCut,
 } from "./shot-cut";
 
 const h = (digit: string) => digit.repeat(64);
@@ -118,4 +118,29 @@ test("rejects malformed trims and pre-cancelled edit requests before reading a r
   const abort = new AbortController();
   abort.abort(new Error("cancel edited cut"));
   await assert.rejects(() => assembleShotCutEdit(store, entries, abort.signal), /cancel edited cut/);
+});
+
+test("a three-engine cut retains each placement's source and resolves both seams", () => {
+  const third = retained("c", 9, 6, "manim");
+  const edit = [
+    { segmentId: right.id, trim: { startFrame: 0, durationFrames: 2 } },
+    { segmentId: third.id, trim: { startFrame: 2, durationFrames: 3 } },
+    { segmentId: left.id, trim: { startFrame: 2, durationFrames: 1 } },
+  ];
+  const plan = planMultiEngineShotCut([left, right, third], edit);
+  assert.equal(plan.schemaVersion, "1.2.0");
+  assert.deepEqual(plan.spans.map(s => s.renderer.id), ["three", "manim", "remotion"]);
+  assert.deepEqual(plan.spans.map(s => s.output), [{ startFrame: 0, durationFrames: 2 },
+    { startFrame: 2, durationFrames: 3 }, { startFrame: 5, durationFrames: 1 }]);
+  assert.deepEqual([1, 2, 4, 5].map(i => locateMultiEngineShotCutFrame(plan, i)), [
+    { outputFrame: 1, segmentId: right.id, mediaFrame: 1, sourceFrame: 22 },
+    { outputFrame: 2, segmentId: third.id, mediaFrame: 2, sourceFrame: 11 },
+    { outputFrame: 4, segmentId: third.id, mediaFrame: 4, sourceFrame: 13 },
+    { outputFrame: 5, segmentId: left.id, mediaFrame: 2, sourceFrame: 9 },
+  ]);
+  assert.throws(() => locateMultiEngineShotCutFrame(plan, 6), check("RANGE"));
+  assert.throws(() => planMultiEngineShotCut([left, right, third], edit.slice(1)), check("INPUT"));
+  assert.throws(() => planMultiEngineShotCut([left, right], edit), check("SOURCE"));
+  const incompatible = { ...third, segment: { ...third.segment, profile: { ...third.segment.profile, fps: 30 } } };
+  assert.throws(() => planMultiEngineShotCut([left, right, incompatible], edit), check("PROFILE"));
 });
