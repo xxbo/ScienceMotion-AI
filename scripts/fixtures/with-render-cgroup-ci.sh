@@ -3,11 +3,17 @@ set -euo pipefail
 
 render_node="$(command -v node)"
 render_unit="sciencemotion-resources-$$.service"
+network_properties=()
+if [[ "${1:-}" == --private-network ]]; then
+  network_properties+=(--property=PrivateNetwork=yes)
+  shift
+fi
 
 # Run the host as the ordinary runner user in a leaf of the delegated subtree.
 sudo systemd-run --wait --pipe --collect --quiet --expand-environment=no --unit="$render_unit" \
   --uid="$(id -u)" --gid="$(id -g)" --working-directory="$PWD" \
   --property='Delegate=cpu memory' --property=DelegateSubgroup=manager --property=RuntimeMaxSec=120s \
+  "${network_properties[@]}" \
   /bin/bash -euc '
     render_node=$1
     render_unit=$2

@@ -81,6 +81,60 @@ jobs:
           path: out/render-worker-combined/
           if-no-files-found: error
 
+  probe-blender-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Install checksum-pinned Blender 4.3.2
+        shell: bash
+        run: |
+          install_dir="$(mktemp -d "$RUNNER_TEMP/sciencemotion-blender.XXXXXX")"
+          archive=blender-4.3.2-linux-x64.tar.xz
+          digest=4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6
+          verified=0
+          for mirror in \
+            https://mirrors.ocf.berkeley.edu/blender/release \
+            https://ftp.nluug.nl/pub/graphics/blender/release \
+            https://download.blender.org/release; do
+            if curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+              --connect-timeout 10 --max-time 120 --output "$install_dir/$archive" "$mirror/Blender4.3/$archive" &&
+              printf '%s  %s\n' "$digest" "$install_dir/$archive" | sha256sum --check --strict; then
+              verified=1
+              break
+            fi
+          done
+          [[ "$verified" == 1 ]]
+          mkdir "$install_dir/bin"
+          tar --extract --xz --file "$install_dir/$archive" --directory "$install_dir/bin" --strip-components=1
+          rm -- "$install_dir/$archive"
+          "$install_dir/bin/blender" --version
+          printf 'BLENDER_BINARY=%s\n' "$install_dir/bin/blender" >> "$GITHUB_ENV"
+
+      - name: Verify the bounded offline Blender runtime
+        id: blender-runtime
+        run: |
+          bash scripts/fixtures/with-render-cgroup-ci.sh --private-network \
+            scripts/blender-runtime-acceptance.ts --blender "$BLENDER_BINARY"
+
+      - name: Upload Blender runtime evidence
+        if: ${{ !cancelled() && (steps.blender-runtime.outcome == 'success' || steps.blender-runtime.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-runtime-evidence
+          path: out/blender-runtime/
+          if-no-files-found: error
+
   render-performance-baseline:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
