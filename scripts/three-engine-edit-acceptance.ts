@@ -107,7 +107,7 @@ async function accept() {
     assert.deepEqual(cutInputs.map(({ segment }) => segment.source.range), [range, range, range]);
     assert.equal(new Set(ids).size, 3);
     const edit = ids.map((segmentId, i) => ({ segmentId, trim: trims[i] }));
-    const expected = [];
+    const expected: string[] = [];
     for (const [i, input] of cutInputs.entries()) {
       const path = join(work, "input-" + i + ".mp4");
       await writeFile(path, input.videoBytes);
