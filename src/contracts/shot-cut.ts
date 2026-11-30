@@ -53,3 +53,27 @@ export interface ShotCutReport {
     };
   };
 }
+
+export const SHOT_CUT_EDIT_VERSION = "1.1.0" as const;
+
+/** Entries are placed in array order. Trim coordinates are local to the retained MP4. */
+export interface ShotCutEditEntry {
+  segmentId: string;
+  /** Half-open selection [startFrame, startFrame + durationFrames) in retained media frames. */
+  trim: DeliveryRange;
+}
+
+export interface ShotCutEditSpan extends ShotCutSpan {
+  trim: DeliveryRange;
+}
+
+export interface ShotCutEditPlan extends Omit<ShotCutPlan, "schemaVersion" | "spans"> {
+  schemaVersion: typeof SHOT_CUT_EDIT_VERSION;
+  spans: [ShotCutEditSpan, ShotCutEditSpan];
+}
+
+export interface ShotCutEditReport {
+  plan: ShotCutEditPlan;
+  media: Omit<ShotCutReport["media"], "sampleEntry"> & { sampleEntry: "avc1" };
+  verification: Omit<ShotCutReport["verification"], "mode"> & { mode: "lossless-reencode" };
+}
