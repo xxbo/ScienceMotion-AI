@@ -48,7 +48,9 @@ export async function rehydrateRetainedCutInputs(work: string, checkout: string)
     return new RetainedShotSegmentStore(artifacts, new LocalArtifactLifecycleManager(artifacts, refs));
   };
   const artifacts = new FileSystemArtifactStore(artifactPath), writer = openSegments();
-  const inputs = [];
+  const inputs: {
+    id: string; mediaHash: string; engine: (typeof engines)[number]; renderer: RetainedShotSegment["renderer"];
+  }[] = [];
   for (const [index, engine] of engines.entries()) {
     const delivery = a.segments[index], descriptorFile = engine + "-segment.json", mediaFile = engine + ".mp4";
     assert.deepEqual([delivery.descriptorFile, delivery.mediaFile], [descriptorFile, mediaFile]);
