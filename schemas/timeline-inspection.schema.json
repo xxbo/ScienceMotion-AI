@@ -34,7 +34,7 @@
       "items": {
         "type": "object", "additionalProperties": false, "required": ["kind", "startFrame", "endFrame"],
         "properties": {
-          "kind": { "enum": ["shot", "png", "narration", "caption", "crossfade"] },
+          "kind": { "enum": ["shot", "png", "narration", "background", "caption", "crossfade"] },
           "startFrame": { "$ref": "#/definitions/frame" },
           "endFrame": { "$ref": "#/definitions/frame" },
           "sourceStartFrame": { "$ref": "#/definitions/frame" },
@@ -51,7 +51,7 @@
         "oneOf": [
           { "properties": { "kind": { "const": "shot" } }, "required": ["shotId", "sceneId", "sourceStartFrame"] },
           { "properties": { "kind": { "const": "png" } }, "required": ["clipId", "assetId", "artifactId"] },
-          { "properties": { "kind": { "const": "narration" } }, "required": ["clipId", "assetId", "artifactId", "sourceStartFrame", "gain"] },
+          { "properties": { "kind": { "enum": ["narration", "background"] } }, "required": ["clipId", "assetId", "artifactId", "sourceStartFrame", "gain"] },
           { "properties": { "kind": { "const": "caption" } }, "required": ["captionId"] },
           { "properties": { "kind": { "const": "crossfade" } }, "required": ["fromShotId", "toShotId"] }
         ]

@@ -1,4 +1,4 @@
-import type { Clip, ProjectDocument, Sequence, Shot } from "../contracts/project";
+import type { AudioTrackRole, Clip, ProjectDocument, Sequence, Shot } from "../contracts/project";
 import type { ProjectPatchOperation, TimelinePatchOperation } from "../contracts/project-patch";
 import { narrationAsset, pngArtifactForAsset } from "./project-assets";
 
@@ -21,7 +21,7 @@ function firstSequenceClips(project: ProjectDocument, kind: "video" | "audio") {
     if (track?.kind !== kind) return [];
     return track.clipIds.flatMap(clipId => {
       const clip = clips.get(clipId);
-      return clip ? [{ clip, asset: assets.get(clip.assetId) }] : [];
+      return clip ? [{ clip, asset: assets.get(clip.assetId), track }] : [];
     });
   });
 }
@@ -34,11 +34,22 @@ export function firstSequencePngClips(project: ProjectDocument) {
   });
 }
 
-export function firstSequenceAudioClips(project: ProjectDocument) {
-  return firstSequenceClips(project, "audio").flatMap(({ clip, asset }) => {
+function firstSequenceWavClips(project: ProjectDocument, role: AudioTrackRole) {
+  return firstSequenceClips(project, "audio").flatMap(({ clip, asset, track }) => {
+    if ((track.audioRole ?? "narration") !== role) return [];
     const source = narrationAsset(asset);
     return source ? [{ clip, source }] : [];
   });
+}
+
+/** The existing audio render path consumes narration only, including legacy role-less tracks. */
+export function firstSequenceAudioClips(project: ProjectDocument) {
+  return firstSequenceWavClips(project, "narration");
+}
+
+/** The background bus has independent placement intervals and is not narration. */
+export function firstSequenceBackgroundAudioClips(project: ProjectDocument) {
+  return firstSequenceWavClips(project, "background");
 }
 
 export const isTimelineOperation = (operation: ProjectPatchOperation): operation is TimelinePatchOperation =>
@@ -47,7 +58,10 @@ export const isTimelineOperation = (operation: ProjectPatchOperation): operation
 
 function placeClip(project: ProjectDocument, sequence: Sequence, edit: Extract<TimelinePatchOperation, { op: "place-clip" }>) {
   const { id, assetId, startFrame, durationFrames, inFrame, gain } = edit.clip;
+  const { audioRole } = edit;
   const kind = project.assets.find(asset => asset.id === assetId)?.kind === "audio" ? "audio" : "video";
+  if (audioRole !== undefined && (kind !== "audio" || (audioRole !== "narration" && audioRole !== "background")))
+    throw new Error("An audio role requires a PCM WAV clip and a supported role");
   if (typeof edit.trackId !== "string" || !edit.trackId.trim() || edit.trackId.includes("\0"))
     throw new Error("Invalid timeline track ID");
   const trackIds = sequence.trackIds ??= [];
@@ -59,13 +73,16 @@ function placeClip(project: ProjectDocument, sequence: Sequence, edit: Extract<T
   let target = tracks.find(track => track.id === edit.trackId);
   if (target) {
     if (target.kind !== kind) throw new Error(kind === "audio" ? "WAV placement requires an audio track" : "PNG placement requires a video track");
+    if (audioRole !== undefined && (target.audioRole ?? "narration") !== audioRole)
+      throw new Error(`An existing audio track keeps its role: ${target.id}`);
     if (!trackIds.includes(target.id)) {
       if (target.clipIds.length || project.sequences.some(seq => seq.trackIds?.includes(edit.trackId)))
         throw new Error(`Track is outside the first sequence timeline: ${target.id}`);
       trackIds.push(target.id);
     }
   } else {
-    target = { id: edit.trackId, name: edit.trackId, kind, clipIds: [] };
+    const role = audioRole ?? (kind === "audio" && owner?.kind === "audio" ? owner.audioRole : undefined);
+    target = { id: edit.trackId, name: edit.trackId, kind, clipIds: [], ...(role === undefined ? {} : { audioRole: role }) };
     tracks.push(target);
     trackIds.push(target.id);
   }
@@ -193,13 +210,17 @@ export function assertSequenceTransitions(sequence: Sequence, shots: ReadonlyMap
 
 /** Sequence-owned tracks opt into rendering and its bounded placement rules. */
 export function assertTimelineTracks(project: ProjectDocument): void {
+  for (const track of project.tracks ?? []) {
+    if (track.audioRole !== undefined && (track.kind !== "audio" || (track.audioRole !== "narration" && track.audioRole !== "background")))
+      throw new Error(`Invalid audio role for track: ${track.id}`);
+  }
   if (!project.sequences.some(sequence => sequence.trackIds !== undefined)) return;
   const tracks = new Map(project.tracks?.map(track => [track.id, track]));
   const clips = new Map(project.clips?.map(clip => [clip.id, clip]));
   const assets = new Map(project.assets.map(asset => [asset.id, asset]));
   const assignedTracks = new Set<string>(), assignedClips = new Set<string>();
   for (const sequence of project.sequences) {
-    const narration: Clip[] = [];
+    const audioByRole: Record<AudioTrackRole, Clip[]> = { narration: [], background: [] };
     if (sequence.trackIds !== undefined && !Array.isArray(sequence.trackIds)) throw new Error("Invalid sequence track list");
     for (const id of sequence.trackIds ?? []) {
       const track = tracks.get(id);
@@ -212,13 +233,14 @@ export function assertTimelineTracks(project: ProjectDocument): void {
         const asset = assets.get(clip.assetId);
         if (track.kind === "audio") {
           const source = narrationAsset(asset), inFrame = clip.inFrame ?? 0;
-          if (!source) throw new Error(`Narration clips require a retained PCM WAV asset: ${clipId}`);
+          const role = track.audioRole ?? "narration", label = role === "narration" ? "Narration" : "Background audio";
+          if (!source) throw new Error(`${label} clips require a retained PCM WAV asset: ${clipId}`);
           const sourceFrames = Math.floor(source.sampleCount * sequence.fps / source.sampleRate);
           if (!Number.isSafeInteger(inFrame) || inFrame < 0 || clip.durationFrames > sourceFrames - inFrame)
-            throw new Error(`Narration clip exceeds the WAV source duration: ${clipId}`);
+            throw new Error(`${label} clip exceeds the WAV source duration: ${clipId}`);
           if (clip.gain !== undefined && (!Number.isFinite(clip.gain) || clip.gain < 0 || clip.gain > 2))
-            throw new Error(`Invalid narration gain: ${clipId}`);
-          narration.push(clip);
+            throw new Error(`Invalid ${label.toLowerCase()} gain: ${clipId}`);
+          audioByRole[role].push(clip);
         } else if (!pngArtifactForAsset(asset) || (clip.inFrame ?? 0) !== 0 || clip.gain !== undefined) {
           throw new Error(`Video timeline clips require a still PNG asset: ${clipId}`);
         }
@@ -227,7 +249,8 @@ export function assertTimelineTracks(project: ProjectDocument): void {
       });
       if (track.kind === "video") orderedIntervals(placements, sequence.durationFrames, "Clip");
     }
-    orderedIntervals(narration, sequence.durationFrames, "Narration clip");
+    orderedIntervals(audioByRole.narration, sequence.durationFrames, "Narration clip");
+    orderedIntervals(audioByRole.background, sequence.durationFrames, "Background audio clip");
   }
   for (const track of tracks.values()) {
     if (!assignedTracks.has(track.id) && track.clipIds.some(id => assignedClips.has(id)))

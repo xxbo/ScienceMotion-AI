@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import type { ArtifactStore } from "../contracts/artifact";
-import type { PcmWavInfo } from "../contracts/project";
-import type { ProjectGraphVideoRequest } from "../contracts/renderer";
-import { firstSequenceAudioClips } from "./project-timeline";
+import type { Clip, PcmWavInfo } from "../contracts/project";
+import { ProjectGraphRendererError, type ProjectGraphVideoRequest } from "../contracts/renderer";
+import { firstSequenceAudioClips, firstSequenceBackgroundAudioClips } from "./project-timeline";
 import { MAX_WAV_BYTES, readPcmWav, WavInputError } from "./wav-input";
 
 const limit = () => new WavInputError("HOST_WAV_LIMIT", "Render WAV inputs exceed their aggregate byte limit");
@@ -11,9 +11,14 @@ const sameInfo = (a: PcmWavInfo, b: PcmWavInfo) =>
   a.channels === b.channels && a.sampleRate === b.sampleRate && a.sampleCount === b.sampleCount;
 
 function requestAudio(request: ProjectGraphVideoRequest) {
+  request.signal?.throwIfAborted();
   const end = request.startFrame + request.durationFrames;
-  const clips = request.sceneId ? [] : firstSequenceAudioClips(request.project)
-    .filter(({ clip }) => clip.startFrame < end && clip.startFrame + clip.durationFrames > request.startFrame);
+  const intersects = ({ clip }: { clip: Clip }) =>
+    clip.startFrame < end && clip.startFrame + clip.durationFrames > request.startFrame;
+  if (!request.sceneId && firstSequenceBackgroundAudioClips(request.project).some(intersects))
+    throw new ProjectGraphRendererError("BACKGROUND_AUDIO_MIX_UNAVAILABLE",
+      "This video range intersects a background audio placement. Background mixing is not available yet.");
+  const clips = request.sceneId ? [] : firstSequenceAudioClips(request.project).filter(intersects);
   const sources = new Map<string, PcmWavInfo>();
   for (const { source } of clips) {
     const prior = sources.get(source.artifactId);

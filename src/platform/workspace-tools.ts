@@ -65,7 +65,7 @@ export const workspacePlugin: CreativePluginFactory = {
         ["project.read", "project.write", "artifact.read"], patchInput, async (input) => ok(await services.project.applyPatch(input as ProjectPatchDocument, "Agent creative edit"))),
       tool("project.patch.remove", "Explicit destructive edit batch. In-use assets/scenes remain protected; no implicit cascade.",
         ["project.read", "project.write", "project.delete", "artifact.read"], patchInput, async (input) => ok(await services.project.applyPatch(input as ProjectPatchDocument, "Agent approved removal")), true),
-      tool("timeline.edit", "Atomically edit shots, crossfades, PNG clips, PCM WAV narration and timed captions on the first sequence. Times are zero-based frame intervals.",
+      tool("timeline.edit", "Atomically edit shots, crossfades, PNG clips, PCM WAV narration and background tracks, and timed captions on the first sequence. Set audioRole to background on place-clip for an independent background track. Times are zero-based frame intervals.",
         ["project.read", "project.write"],
         { ...object({ baseRevisionId: timelinePatchSchema.properties.baseRevisionId, edits: timelinePatchSchema.properties.patches }),
           definitions: timelinePatchSchema.definitions },
@@ -107,7 +107,7 @@ export const workspacePlugin: CreativePluginFactory = {
             message: issue.message, details: { frame: issue.frame, ...(issue.nodeId ? { nodeId: issue.nodeId } : {}),
               ...(issue.sceneId ? { sceneId: issue.sceneId } : {}) } })) };
         }, false, layoutInspectionSchema),
-      tool("inspect.timeline", "Inspect exact first-sequence shot, crossfade, PNG, narration and caption intervals. Optionally report caption spans outside declared positive-gain narration.", ["snapshot.read"],
+      tool("inspect.timeline", "Inspect exact first-sequence shot, crossfade, PNG, narration, background audio and caption intervals. Optionally report caption spans outside declared positive-gain narration.", ["snapshot.read"],
         object({ snapshotId: { type: "string", minLength: 1, maxLength: 256 },
           range: object({ startFrame: { type: "integer", minimum: 0, maximum: Number.MAX_SAFE_INTEGER },
             durationFrames: { type: "integer", minimum: 1, maximum: Number.MAX_SAFE_INTEGER } }),

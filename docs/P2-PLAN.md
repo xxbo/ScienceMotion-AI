@@ -1,6 +1,6 @@
 # P2 — Motion design and specialist rendering
 
-Last updated 2026-11-30
+Last updated 2026-12-01
 
 Build on the canonical Project Graph, retained snapshots, Creative Host and verified media delivery. Keep each increment independently testable and leave the default renderer in place. A Host currently selects one renderer at launch and the timeline's visual clips are still PNGs. Single-shot rendering and multi-engine editing therefore have separate milestones. [Engine boundary](P1.5-PLAN.md#engine-boundary) · [Timeline editing](P1.3-PLAN.md#b--timeline-editing).
 
@@ -423,3 +423,27 @@ npm run accept:p2-5-c -- --reference /absolute/path/to/blender-shared-shot
 CI runs this check immediately after B in the existing Blender job. It publishes `blender-shot-replacement-evidence` with the original and alternate MP4s, their retained reports, both segment descriptors, seam previews and verification evidence. This closes P2.5. P2.6-A is the background audio track handoff.
 
 [Acceptance](../scripts/blender-shot-replacement-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml)
+
+## P2.6 — Audio and final delivery
+
+| Step | Status | Completion evidence |
+| --- | --- | --- |
+| A — Background audio track | Implemented | Import, place and edit a background WAV independently of narration, then recover its exact bytes and timeline after reopening |
+| B — Mix and duck | Next | Verify background gain and narration-triggered ducking in a combined audio delivery |
+| C — Decoded audio timing | Planned | Verify sound placement and timing against decoded export samples |
+| D — Assemble and revise | Planned | Assemble a complete short, then revise it by snapshot without losing the audio layout |
+| E — Failure and recovery | Planned | Verify recovery and the final engineering delivery evidence |
+
+### A — Background audio track
+
+`assets.import` retains a host-approved PCM WAV with its existing content identity and sample metadata. Use `timeline.edit` with `op: "place-clip"` and `audioRole: "background"` on the operation to place it on a separate sequence audio track. The clip keeps the usual zero-based timeline start, duration, source `inFrame` and linear gain. Reuse its clip ID to edit the placement. Existing audio tracks without a role remain narration. Clips must fit their source WAV and sequence. Clips in the same role cannot overlap, while background and narration placements can overlap without changing the narration intervals or captions.
+
+`inspect.timeline` reports background as `kind: "background"`. It never counts as narration for caption coverage. A does not mix or duck sound. A sequence video request intersecting a background placement fails with `BACKGROUND_AUDIO_MIX_UNAVAILABLE` instead of silently omitting the track. Silent previews, scene-only renders and disjoint video requests retain their existing behavior. The default renderer is unchanged.
+
+```sh
+npm run accept:p2-6-a
+```
+
+The acceptance imports real synthetic PCM WAVs, verifies independent background placement and edits with narration and captions preserved, and checks atomic rejection of invalid placements. It removes the original import files, reopens the retained project, and verifies the original, edited and restored timelines and exact WAV bytes. CI runs this immediately after narration and caption acceptance and publishes the timeline snapshots, source WAVs and report as `background-audio-evidence`. P2.6-B covers audible mixing and ducking.
+
+[Acceptance](../scripts/background-audio-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml)
