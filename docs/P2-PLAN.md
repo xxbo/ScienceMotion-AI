@@ -430,8 +430,8 @@ CI runs this check immediately after B in the existing Blender job. It publishes
 | --- | --- | --- |
 | A — Background audio track | Implemented | Import, place and edit a background WAV independently of narration, then recover its exact bytes and timeline after reopening |
 | B — Mix and duck | Implemented | Verify background gain and placement-driven ducking in combined AAC deliveries |
-| C — Decoded audio timing | Next | Verify sound placement and timing against decoded export samples |
-| D — Assemble and revise | Planned | Assemble a complete short, then revise it by snapshot without losing the audio layout |
+| C — Decoded audio timing | Implemented | Measure placement, trim and A/V alignment directly in decoded full and cropped exports |
+| D — Assemble and revise | Next | Assemble a complete short, then revise it by snapshot without losing the audio layout |
 | E — Failure and recovery | Planned | Verify recovery and the final engineering delivery evidence |
 
 ### A — Background audio track
@@ -461,3 +461,17 @@ npm run accept:p2-6-b
 The acceptance compares narration-only and mixed renders using distinct approved source tones. It checks decoded AAC levels before, during and after narration alongside unchanged narration and visuals, and checks the same mix through the foreground and background job paths. CI runs it after the background placement scenario and publishes the comparison as `audio-mix-evidence`. P2.6-C covers precise decoded timing.
 
 [Acceptance](../scripts/audio-mix-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml)
+
+### C — Decoded audio timing
+
+The timing fixture runs at 23 fps with 44.1 kHz narration and 32 kHz background WAVs, distinct synthetic markers and nonzero source trims. The acceptance locates markers in decoded 48 kHz AAC for the full export and a nonzero-start crop, and checks that discarded markers stay out. It compares audio placement with decoded video timestamps, shot boundaries and captions, and repeats the cropped render in a worker after reopening. The report separates signal timing from AAC priming and tail padding. The fixture tests timing, not speech or music quality, and adds no editing or export API.
+
+The marker gate allows four samples at 48 kHz (about 0.083 ms). It checks the partial markers at both cropped edges as well as complete markers. AAC packet priming and up to one padded decoded block are accounted for separately, not treated as marker drift. The delivery verifier accepts an MP4 average frame rate rounded by up to one video time-base tick when the reported duration is consistent. Its frame count and duration checks still apply.
+
+```sh
+npm run accept:p2-6-c
+```
+
+CI runs the timing acceptance after mixing and ducking and publishes the MP4s, source WAVs, snapshot and measurements as `decoded-audio-timing-evidence`. P2.6-D uses the audio workflow to assemble and revise a complete short.
+
+[Acceptance](../scripts/decoded-audio-timing-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml)
