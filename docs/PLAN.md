@@ -109,6 +109,7 @@ P1.1's engineering gates have evidence; full visual closure is deferred to the f
 | 19b — implemented | P2.6-B narration and background mixing | Export retained WAVs together, measure background gain and placement-driven ducking, and verify equivalent foreground and worker delivery |
 | 19c — implemented | P2.6-C decoded audio timing | Measure audio placement, source trim and picture alignment from full and cropped MP4s, with codec padding reported separately |
 | 19d — implemented | P2.6-D complete short and revision | Deliver the original and visually revised short from separate snapshots, preserving narration, background, captions and the decoded audio mix |
+| 19e — implemented | P2.6-E complete short failure and recovery | Reject an export with a missing retained soundtrack without publishing a result or altering a known-good delivery, then explicitly restore the approved timeline after reopen and verify the recovered decoded media |
 | Final acceptance workstream — deferred | Consolidated human effect review | Review both P1.1 fixtures and representative later outputs, record defects/fixes and final reviewed main evidence |
 
 Land each verified increment independently. I2 is a bounded measurement feature, not a new Studio UI or a general autonomous video critic. Additional infrastructure needs an acceptance case that depends on it.
@@ -184,8 +185,8 @@ Project/plugin operation remains trusted and single-writer. The [P1.2 first slic
 | P1.3 | A–F implemented, including an integrated short with inspection, targeted repair, export and recovery. [P1.3 plan](P1.3-PLAN.md) |
 | P1.4 | A–C deliver proposal preflight, bounded execution and inspection-driven repair. D–E cover delivery checks and end-to-end acceptance. [P1.4 plan](P1.4-PLAN.md) |
 | P1.5 | A–D implemented, with cross-plugin composition, paired engine measurements and shared snapshot delivery and recovery. [P1.5 plan](P1.5-PLAN.md) |
-| P2 | Six milestones covering motion, Three.js and cinematography, simulation and Manim, multi-engine editing, Blender and audio delivery. P2.1 through P2.5 plus P2.6-A through D are implemented. P2.6-E failure and recovery is next. [P2 plan](P2-PLAN.md) |
-| P3 | Research/LLM/TTS/media providers, claims/sources, asset provenance and licensing |
+| P2 | Engineering complete across motion, Three.js and cinematography, simulation and Manim, multi-engine editing, Blender and audio delivery. Human presentation review remains in final acceptance. [P2 plan](P2-PLAN.md) |
+| P3 | Next, not started. Research/LLM/TTS/media providers, claims/sources, asset provenance and licensing |
 | P4 | Remote workers/storage, resumable/batch exports, metrics and optional Studio UI |
 
 Defer marketplace/distribution/signatures, automatic dependency solving, multi-plugin upgrade transactions, distributed storage/idempotency and elaborate GC scheduling until a demonstrated workflow needs them.

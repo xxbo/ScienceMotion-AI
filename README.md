@@ -185,6 +185,8 @@ Creative Host can opt into `SvgFfmpegProjectGraphRenderer` for a single shot of 
 
 `npm run accept:p2-6-d` assembles a complete narrated short and delivers a visual-only revision from a second snapshot. The acceptance verifies that the audio layout and decoded mix survive the edit. CI publishes `complete-short-revision-evidence`. [P2.6-D assemble and revise](docs/P2-PLAN.md#d--assemble-and-revise).
 
+`npm run accept:p2-6-e` verifies that a missing retained soundtrack produces a typed failure without publishing an export. After restoring the original bytes and reopening the isolated workspace, an explicitly restored snapshot delivers the same decoded picture and stereo audio. CI publishes `complete-short-recovery-evidence`. This closes P2 engineering. Human presentation review remains separate. [P2.6-E failure and recovery](docs/P2-PLAN.md#e--failure-and-recovery) · [Human acceptance](docs/PLAN.md#final-human-acceptance-workstream).
+
 ## Design and documentation
 
 Content generation and rendering remain independent. Creative tools share the canonical Project Graph; renderers interpret approved data without rewriting meaning. Track executable tools, catalogue entries and visually verified outputs separately.
