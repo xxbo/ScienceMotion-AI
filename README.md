@@ -181,6 +181,8 @@ Creative Host can opt into `SvgFfmpegProjectGraphRenderer` for a single shot of 
 
 `npm run accept:p2-6-b` verifies that Remotion mixes retained narration and background WAVs into the export and lowers the background during narration placements. CI publishes `audio-mix-evidence` with media and decoded level checks. [P2.6-B mix and duck](docs/P2-PLAN.md#b--mix-and-duck).
 
+`npm run accept:p2-6-c` measures source trim and audio placement against decoded video frames and captions in full and cropped MP4s. CI publishes `decoded-audio-timing-evidence`. [P2.6-C decoded audio timing](docs/P2-PLAN.md#c--decoded-audio-timing).
+
 ## Design and documentation
 
 Content generation and rendering remain independent. Creative tools share the canonical Project Graph; renderers interpret approved data without rewriting meaning. Track executable tools, catalogue entries and visually verified outputs separately.

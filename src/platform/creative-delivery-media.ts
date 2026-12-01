@@ -4,13 +4,13 @@ import { promisify } from "node:util";
 import type { DeliveryProfile, DeliveryRange, DeliveryVideoEvidence } from "../contracts/creative-delivery";
 
 type Stream = { codec_type: string; codec_name: string; width?: number; height?: number; avg_frame_rate?: string;
-  duration?: string; sample_rate?: string; channels?: number };
+  time_base?: string; duration?: string; sample_rate?: string; channels?: number };
 type Probe = { streams: Stream[]; format: { format_name: string; duration?: string } };
 const run = promisify(execFile);
 
 async function probe(file: string, signal: AbortSignal): Promise<Probe> {
   const { stdout } = await run("ffprobe", ["-v", "error", "-protocol_whitelist", "file,pipe", "-show_entries",
-    "format=format_name,duration:stream=codec_type,codec_name,width,height,avg_frame_rate,duration,sample_rate,channels",
+    "format=format_name,duration:stream=codec_type,codec_name,width,height,avg_frame_rate,time_base,duration,sample_rate,channels",
     "-of", "json", file], { signal, maxBuffer: 128 * 1024 });
   return JSON.parse(stdout) as Probe;
 }
@@ -56,6 +56,23 @@ export async function verifyDeliveryPreview(file: string, profile: DeliveryProfi
 }
 
 const within = (actual: number, expected: number, tolerance: number) => Number.isFinite(actual) && Math.abs(actual - expected) <= tolerance;
+const VIDEO_DURATION_TOLERANCE = 0.001;
+
+function positiveRatio(value?: string) {
+  if (!value || !/^[1-9]\d*\/[1-9]\d*$/.test(value)) return NaN;
+  const [numerator, denominator] = value.split("/").map(Number);
+  return Number.isSafeInteger(numerator) && Number.isSafeInteger(denominator) ? numerator / denominator : NaN;
+}
+
+/** MP4 timestamps are integer ticks; FFprobe's average rate can inherit end-time rounding. */
+export function matchesDeliveryFrameRate(fps: number, frames: number,
+  stream: Pick<Stream, "avg_frame_rate" | "time_base" | "duration">): boolean {
+  const average = positiveRatio(stream.avg_frame_rate);
+  if (within(average, fps, 0.000001)) return true;
+  const reportedSpan = frames / average, expectedSpan = frames / fps, tick = positiveRatio(stream.time_base);
+  return within(reportedSpan, expectedSpan, Math.min(tick, VIDEO_DURATION_TOLERANCE) + Number.EPSILON * expectedSpan) &&
+    within(reportedSpan, Number(stream.duration), 0.000001);
+}
 
 export async function verifyDeliveryVideo(file: string, profile: DeliveryProfile, range: DeliveryRange, requireAudio: boolean,
   signal: AbortSignal): Promise<DeliveryVideoEvidence> {
@@ -64,17 +81,16 @@ export async function verifyDeliveryVideo(file: string, profile: DeliveryProfile
   const audio = streams.find(stream => stream.codec_type === "audio");
   if (!format.format_name.split(",").includes("mp4") || !video || streams.length !== (audio ? 2 : 1) || (requireAudio && !audio))
     throw new Error("Export must contain one MP4 video stream and its required audio");
-  const [numerator, denominator] = (video.avg_frame_rate ?? "").split("/").map(Number);
   const expectedSeconds = range.durationFrames / profile.fps;
   const durationSeconds = Number(video.duration);
-  if (video.width !== profile.width || video.height !== profile.height || !within(numerator / denominator, profile.fps, 0.000001) ||
-      !within(durationSeconds, expectedSeconds, 0.001)) throw new Error("Export profile or duration differs from the approved range");
+  if (video.width !== profile.width || video.height !== profile.height || !matchesDeliveryFrameRate(profile.fps, range.durationFrames, video) ||
+      !within(durationSeconds, expectedSeconds, VIDEO_DURATION_TOLERANCE)) throw new Error("Export profile or duration differs from the approved range");
   const frameBytes = profile.width * profile.height * 3;
   const decoded = await decodeVideo(file, "rgb24", frameBytes, range.durationFrames, signal);
   if (decoded.bytes !== frameBytes * range.durationFrames) throw new Error("Decoded video frame count differs from the approved range");
   const result: DeliveryVideoEvidence = { codec: video.codec_name, frames: range.durationFrames, durationSeconds, rgbHash: decoded.hash };
 
-  let durationTolerance = 0.001;
+  let durationTolerance = VIDEO_DURATION_TOLERANCE;
   if (audio) {
     const sampleRate = Number(audio.sample_rate), channels = audio.channels ?? 0;
     if (!Number.isSafeInteger(sampleRate) || sampleRate < 1 || !Number.isSafeInteger(channels) || channels < 1)

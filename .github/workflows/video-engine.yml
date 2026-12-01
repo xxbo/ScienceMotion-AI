@@ -483,6 +483,18 @@ jobs:
           path: out/audio-mix/
           if-no-files-found: error
 
+      - name: Verify decoded audio timing against video frames
+        id: decoded-audio-timing
+        run: npm run accept:p2-6-c
+
+      - name: Upload decoded audio timing evidence
+        if: ${{ !cancelled() && (steps.decoded-audio-timing.outcome == 'success' || steps.decoded-audio-timing.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: decoded-audio-timing-evidence
+          path: out/decoded-audio-timing/
+          if-no-files-found: error
+
       - name: Verify integrated short creation, inspection, repair and recovery
         id: integrated-creative
         run: npm run accept:p1-3
