@@ -20,13 +20,19 @@ export function pcmWavInfo(metadata: Record<string, unknown> | undefined): PcmWa
 
 /** Inspect bounded RIFF chunks, accepting ancillary chunks with their RIFF padding. */
 export function readPcmWav(bytes: Uint8Array): PcmWavInfo {
+  const { channels, sampleRate, sampleCount } = pcmWavData(bytes);
+  return { channels, sampleRate, sampleCount };
+}
+
+/** Decode the location of interleaved PCM16 samples without copying the input. */
+export function pcmWavData(bytes: Uint8Array) {
   if (bytes.length > MAX_WAV_BYTES) throw new WavInputError("HOST_WAV_LIMIT", "WAV exceeds the supported byte limit");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const tag = (offset: number) => String.fromCharCode(bytes[offset], bytes[offset + 1], bytes[offset + 2], bytes[offset + 3]);
   const u16 = (offset: number) => view.getUint16(offset, true);
   const u32 = (offset: number) => view.getUint32(offset, true);
   if (bytes.length < 44 || tag(0) !== "RIFF" || tag(8) !== "WAVE" || u32(4) + 8 !== bytes.length) throw invalid();
-  let channels = 0, sampleRate = 0, sampleCount = 0;
+  let channels = 0, sampleRate = 0, sampleCount = 0, dataOffset = 0;
   for (let offset = 12; offset < bytes.length;) {
     if (offset + 8 > bytes.length) throw invalid();
     const type = tag(offset), size = u32(offset + 4), body = offset + 8;
@@ -41,8 +47,9 @@ export function readPcmWav(bytes: Uint8Array): PcmWavInfo {
     } else if (type === "data") {
       if (!channels || sampleCount || !size || size % (channels * 2) !== 0) throw invalid();
       sampleCount = size / (channels * 2);
+      dataOffset = body;
     }
   }
   if (!sampleCount) throw invalid();
-  return { channels, sampleRate, sampleCount };
+  return { channels, sampleRate, sampleCount, dataOffset };
 }

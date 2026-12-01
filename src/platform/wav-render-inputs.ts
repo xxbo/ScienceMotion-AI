@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { ArtifactStore } from "../contracts/artifact";
 import type { Clip, PcmWavInfo } from "../contracts/project";
-import { ProjectGraphRendererError, type ProjectGraphVideoRequest } from "../contracts/renderer";
+import type { ProjectGraphVideoRequest } from "../contracts/renderer";
 import { firstSequenceAudioClips, firstSequenceBackgroundAudioClips } from "./project-timeline";
 import { MAX_WAV_BYTES, readPcmWav, WavInputError } from "./wav-input";
 
@@ -15,17 +15,15 @@ function requestAudio(request: ProjectGraphVideoRequest) {
   const end = request.startFrame + request.durationFrames;
   const intersects = ({ clip }: { clip: Clip }) =>
     clip.startFrame < end && clip.startFrame + clip.durationFrames > request.startFrame;
-  if (!request.sceneId && firstSequenceBackgroundAudioClips(request.project).some(intersects))
-    throw new ProjectGraphRendererError("BACKGROUND_AUDIO_MIX_UNAVAILABLE",
-      "This video range intersects a background audio placement. Background mixing is not available yet.");
   const clips = request.sceneId ? [] : firstSequenceAudioClips(request.project).filter(intersects);
+  const backgroundClips = request.sceneId ? [] : firstSequenceBackgroundAudioClips(request.project).filter(intersects);
   const sources = new Map<string, PcmWavInfo>();
-  for (const { source } of clips) {
+  for (const { source } of [...clips, ...backgroundClips]) {
     const prior = sources.get(source.artifactId);
     if (prior && !sameInfo(prior, source)) throw invalid("Conflicting snapshot metadata for the same WAV artifact");
     sources.set(source.artifactId, source);
   }
-  return { clips, sources };
+  return { clips, backgroundClips, sources };
 }
 
 export async function loadRenderWavAssets(request: ProjectGraphVideoRequest, artifacts: Pick<ArtifactStore, "get" | "read">) {
@@ -50,7 +48,7 @@ export async function loadRenderWavAssets(request: ProjectGraphVideoRequest, art
 
 /** Verify the exact range's input bytes again inside the selected renderer. */
 export function verifiedRenderWavAssets(request: ProjectGraphVideoRequest) {
-  const { clips, sources } = requestAudio(request), assets = request.audioAssets ?? {};
+  const { clips, backgroundClips, sources } = requestAudio(request), assets = request.audioAssets ?? {};
   if (Object.keys(assets).length !== sources.size) throw invalid("Render WAV payload does not match the requested snapshot range");
   const files = new Map<string, Buffer>();
   let remaining = MAX_WAV_BYTES;
@@ -66,5 +64,5 @@ export function verifiedRenderWavAssets(request: ProjectGraphVideoRequest) {
         !sameInfo(info, readPcmWav(bytes))) throw invalid("Render WAV payload differs from the snapshot hash or metadata");
     files.set(id, bytes);
   }
-  return { clips, files };
+  return { clips, backgroundClips, files };
 }

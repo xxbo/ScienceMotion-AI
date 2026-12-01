@@ -6,7 +6,8 @@ import type { AddressInfo } from "node:net";
 /** Remotion collects a source URL each frame. Serve verified bytes once per render over loopback. */
 export async function serveRenderWavSources(files: ReadonlyMap<string, Buffer>) {
   const token = randomUUID();
-  const paths = new Map([...files].map(([id, bytes]) => [`/${token}/${id.slice(7)}.wav`, bytes]));
+  const path = (id: string) => `/${token}/${encodeURIComponent(id)}.wav`;
+  const paths = new Map([...files].map(([id, bytes]) => [path(id), bytes]));
   const server = createServer((request, response) => {
     const bytes = paths.get(request.url ?? "");
     if (!bytes || (request.method !== "GET" && request.method !== "HEAD")) {
@@ -21,7 +22,7 @@ export async function serveRenderWavSources(files: ReadonlyMap<string, Buffer>) 
   await listening;
   const { port } = server.address() as AddressInfo;
   return {
-    url: (id: string) => `http://127.0.0.1:${port}/${token}/${id.slice(7)}.wav`,
+    url: (id: string) => `http://127.0.0.1:${port}${path(id)}`,
     close: () => new Promise<void>(resolve => {
       server.close(() => resolve());
       server.closeAllConnections();

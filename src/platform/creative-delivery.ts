@@ -15,7 +15,7 @@ import { abortable } from "./abortable";
 import { selectDeliveryFrames } from "./creative-delivery-frames";
 import { verifyDeliveryPreview, verifyDeliveryVideo } from "./creative-delivery-media";
 import { hashProject, type ProjectSnapshot } from "./project-snapshots";
-import { firstSequenceAudioClips } from "./project-timeline";
+import { firstSequenceAudioClips, firstSequenceBackgroundAudioClips } from "./project-timeline";
 import { readVerifiedJobArtifact } from "./render-job-output";
 import { activeJobStates, validateJobRecord } from "./render-job-validation";
 
@@ -144,7 +144,7 @@ async function deliver(session: Session, artifacts: ArtifactReader, source: Proj
     const file = join(directory, "delivery.mp4");
     await writeFile(file, await bytesFor(job), { signal });
     const end = range.startFrame + range.durationFrames;
-    const requireAudio = firstSequenceAudioClips(source.document).some(({ clip }) =>
+    const requireAudio = [...firstSequenceAudioClips(source.document), ...firstSequenceBackgroundAudioClips(source.document)].some(({ clip }) =>
       (clip.gain ?? 1) > 0 && clip.startFrame < end && clip.startFrame + clip.durationFrames > range.startFrame);
     const decoded = await verifyDeliveryVideo(file, profile, range, requireAudio, signal);
     const report: CreativeDeliveryReport = { schemaVersion: "1.0.0", projectId: source.projectId, snapshot: approval,

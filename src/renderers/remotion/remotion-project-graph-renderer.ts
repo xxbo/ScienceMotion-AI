@@ -11,6 +11,7 @@ import type { ProjectGraphLayoutRequest, ProjectGraphPreviewRequest, ProjectGrap
   ProjectGraphSnapshotRenderer, ProjectGraphRenderOutput, ProjectGraphVideoRequest } from "../../contracts/renderer";
 import { verifiedPngSources } from "../../platform/png-render-inputs";
 import { assertValidFollowPaths } from "../../platform/follow-path";
+import { mixRenderAudio } from "../../platform/render-audio-mix";
 import { verifiedRenderWavAssets } from "../../platform/wav-render-inputs";
 import { assertNoPendulumReplay, hasPendulumReplay, preparePendulumReplay } from "../../platform/pendulum-replay";
 import { serveRenderWavSources } from "./render-wav-sources";
@@ -106,8 +107,13 @@ export class RemotionProjectGraphRenderer implements ProjectGraphSnapshotRendere
       const replay = this.replay(request);
       this.stage(request, "bundling");
       const props = replay ? { replay } : this.inputProps(request), audio = replay ? undefined : verifiedRenderWavAssets(request);
-      if (audio?.files.size) wavServer = await serveRenderWavSources(audio.files);
-      const inputProps = wavServer && audio ? { ...props, audioClips: audio.clips.map(({ clip, source }) => ({ clip, src: wavServer!.url(source.artifactId) })) } : props;
+      const mixed = audio?.backgroundClips.some(({ clip }) => (clip.gain ?? 1) > 0) ? await mixRenderAudio(request, audio) : undefined;
+      const files = mixed ? new Map(mixed.map(({ clip, bytes }) => [clip.id, bytes])) :
+        new Map(audio?.clips.map(({ source }) => [source.artifactId, audio.files.get(source.artifactId)!]));
+      const placements = mixed ? mixed.map(({ clip }) => ({ clip, id: clip.id })) :
+        audio?.clips.map(({ clip, source }) => ({ clip, id: source.artifactId }));
+      if (files.size) wavServer = await serveRenderWavSources(files);
+      const inputProps = wavServer ? { ...props, audioClips: placements?.map(({ clip, id }) => ({ clip, src: wavServer!.url(id) })) } : props;
       const serveUrl = await this.serveUrl();
       this.stage(request, "selecting");
       const composition = await selectComposition({ serveUrl, id: replay ? "PendulumReplay2D" : "ProjectGraph", inputProps, ...this.browserOptions });

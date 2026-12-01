@@ -29,7 +29,7 @@ let host: CreativeHost | undefined, calls = 0;
 const actor = () => host!.createSession({ projectId, allowDestructive: true,
   permissions: ["project.read", "project.write", "snapshot.read", "snapshot.write", "snapshot.restore", "artifact.write"],
   toolIds: ["project.create", "project.inspect", "project.scene.create", "project.snapshot.save", "project.snapshot.inspect",
-    "project.snapshot.restore", "assets.import", "timeline.edit", "inspect.timeline", "render.video"] });
+    "project.snapshot.restore", "assets.import", "timeline.edit", "inspect.timeline"] });
 const call = (session: CreativeSession, toolId: string, input: unknown) =>
   session.invoke({ runId, callId: String(++calls), toolVersion: "1.0.0", toolId, input });
 async function invoke<T>(session: CreativeSession, toolId: string, input: unknown) {
@@ -188,25 +188,6 @@ try {
   assert.deepEqual(clipped.intervals.filter(row => row.kind === "background"),
     [{ ...interval("background", moved, background.bytes), startFrame: 14, endFrame: 20, sourceStartFrame: 11 }]);
 
-  const beforeDelivery = await store.list();
-  const rejectedExport = await rejects(editor, "render.video",
-    { snapshotId: edited.id, startFrame: 14, durationFrames: 10 }, /BACKGROUND_AUDIO_MIX_UNAVAILABLE/);
-  const { record: admitted } = await editor.jobs.submit({
-    toolId: "render.video", input: { snapshotId: edited.id, startFrame: 14, durationFrames: 10 },
-    toolVersion: "1.0.0", runId, callId: "background-export-job", submissionId: "background-export-job",
-  });
-  const deadline = Date.now() + 15_000;
-  let job = admitted;
-  while (["queued", "running", "stopping", "publishing"].includes(job.state)) {
-    assert.ok(Date.now() < deadline, "The rejected background render job did not settle");
-    await new Promise(resolve => setTimeout(resolve, 20));
-    const current = await editor.jobs.get(admitted.id);
-    assert.ok(current);
-    job = current;
-  }
-  assert.deepEqual([job.state, job.diagnostic?.code, job.input.snapshot.contentHash, job.result, job.publicationStartedAt, job.outcomeUnknown],
-    ["failed", "BACKGROUND_AUDIO_MIX_UNAVAILABLE", edited.contentHash, undefined, undefined, false]);
-  assert.deepEqual(await store.list(), beforeDelivery);
   const bgRef = (await refs.list({ artifactId: imported.artifactId, ownerType: "snapshot" })).map(row => JSON.parse(row.ownerId)[2]);
   assert.deepEqual(bgRef.sort(), [edited.id, initial.id].sort());
   const orphan = await store.put({ bytes: Buffer.from("Unowned P2.6-A garbage collection witness"), kind: "data", mediaType: "text/plain" });
@@ -238,11 +219,10 @@ try {
   ]);
   Object.assign(evidence, { status: "passed", sourceFilesRemovedBeforeReopen: true, clearedUnownedArtifact: orphan.id,
     beforeTimeline, placedTimeline, finalTimeline, restoredTimeline, clipped, deniedImport: denied,
-    rejectedAtomically: invalidBatches.map(item => item.name), mixedExportRejected: { foreground: rejectedExport, job },
+    rejectedAtomically: invalidBatches.map(item => item.name),
     snapshots: Object.fromEntries([baseline, initial, edited, restored].map(s => [s.id, s.contentHash])),
     inputs: { narration: retainedNarration, background: retainedBackground }, preservedSnapshotAssetRefs: bgRef, collected });
   console.log("Verified independent PCM background and narration placements, bounded edits, caption isolation, and byte-exact snapshot recovery.");
-  console.log("Background-overlapping foreground and job delivery were rejected without an artifact. Mixing and ducking stay deferred to P2.6-B.");
 } catch (error) {
   Object.assign(evidence, { status: "failed", failure: error instanceof Error ? error.stack : String(error) });
   throw error;
