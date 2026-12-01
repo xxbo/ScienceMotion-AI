@@ -432,7 +432,7 @@ CI runs this check immediately after B in the existing Blender job. It publishes
 | B — Mix and duck | Implemented | Verify background gain and placement-driven ducking in combined AAC deliveries |
 | C — Decoded audio timing | Implemented | Measure placement, trim and A/V alignment directly in decoded full and cropped exports |
 | D — Assemble and revise | Implemented | Deliver a complete short and its visual-only revision from independent snapshots with the same audio layout and decoded mix |
-| E — Failure and recovery | Next | Verify recovery and the final engineering delivery evidence |
+| E — Failure and recovery | Implemented | Fail a real short export without publishing a result, then reopen and verify the recovered media against the approved delivery |
 
 ### A — Background audio track
 
@@ -489,3 +489,17 @@ npm run accept:p2-6-d
 CI runs the complete-short acceptance after decoded timing and publishes both MP4s, both snapshots, the source WAVs, detail previews and a verification report as `complete-short-revision-evidence`. P2.6-E covers failure and recovery.
 
 [Acceptance](../scripts/complete-short-revision-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml)
+
+### E — Failure and recovery
+
+The recovery acceptance rebuilds D's revised 22-second Mandarin CPU-cache short in an isolated test workspace and establishes a known-good delivery. A gated preview occupies the only render slot so a full export is admitted with all assets intact and remains queued. The test moves the retained background WAV bytes aside without altering the snapshot or artifact metadata, then releases the slot. The executing export must end with `HOST_WAV_INVALID` and no result, output references or new video artifact. The known-good export remains readable while the soundtrack bytes are absent.
+
+The acceptance returns the verified bytes to the retained store, removes the original import files and reopens without any source approvals. Resubmitting the same request returns the original failed record. Recovery is explicit. The test restores the approved content from a divergent draft using `project.snapshot.restore` and submits new render jobs against the restored approval. Decoded video frames, selected previews and stereo audio must match the known-good delivery. The exact frame comparison also covers the burned-in captions.
+
+```sh
+npm run accept:p2-6-e
+```
+
+CI runs the recovery acceptance after D and publishes the known-good and recovered MP4s, approved/draft/recovered snapshots, source WAVs and verification report as `complete-short-recovery-evidence`. This closes the six P2 engineering milestones. It does not replace the deferred human presentation review, and P3 provider, source and provenance work has not begun. [Acceptance boundary](PLAN.md#final-human-acceptance-workstream).
+
+[Acceptance](../scripts/complete-short-recovery-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml)

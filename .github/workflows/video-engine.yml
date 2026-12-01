@@ -507,6 +507,18 @@ jobs:
           path: out/complete-short-revision/
           if-no-files-found: error
 
+      - name: Verify complete short delivery failure and recovery
+        id: complete-short-recovery
+        run: npm run accept:p2-6-e
+
+      - name: Upload complete short recovery evidence
+        if: ${{ !cancelled() && (steps.complete-short-recovery.outcome == 'success' || steps.complete-short-recovery.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: complete-short-recovery-evidence
+          path: out/complete-short-recovery/
+          if-no-files-found: error
+
       - name: Verify integrated short creation, inspection, repair and recovery
         id: integrated-creative
         run: npm run accept:p1-3
