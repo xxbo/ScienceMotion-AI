@@ -69,6 +69,7 @@
     "verify:p2-5-b": "tsx scripts/blender-shared-shot-acceptance.ts",
     "accept:p2-5-c": "tsx scripts/blender-shot-replacement-acceptance.ts",
     "accept:p2-6-a": "tsx scripts/background-audio-acceptance.ts",
+    "accept:p2-6-b": "tsx scripts/audio-mix-acceptance.ts",
     "accept:catalogue-scale": "tsx scripts/catalogue-scale-acceptance.ts",
     "host:stdio": "tsx scripts/creative-host-server.ts",
     "accept:ai-trial": "tsx scripts/ai-trial-acceptance.ts",

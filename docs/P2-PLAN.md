@@ -429,8 +429,8 @@ CI runs this check immediately after B in the existing Blender job. It publishes
 | Step | Status | Completion evidence |
 | --- | --- | --- |
 | A — Background audio track | Implemented | Import, place and edit a background WAV independently of narration, then recover its exact bytes and timeline after reopening |
-| B — Mix and duck | Next | Verify background gain and narration-triggered ducking in a combined audio delivery |
-| C — Decoded audio timing | Planned | Verify sound placement and timing against decoded export samples |
+| B — Mix and duck | Implemented | Verify background gain and placement-driven ducking in combined AAC deliveries |
+| C — Decoded audio timing | Next | Verify sound placement and timing against decoded export samples |
 | D — Assemble and revise | Planned | Assemble a complete short, then revise it by snapshot without losing the audio layout |
 | E — Failure and recovery | Planned | Verify recovery and the final engineering delivery evidence |
 
@@ -438,7 +438,7 @@ CI runs this check immediately after B in the existing Blender job. It publishes
 
 `assets.import` retains a host-approved PCM WAV with its existing content identity and sample metadata. Use `timeline.edit` with `op: "place-clip"` and `audioRole: "background"` on the operation to place it on a separate sequence audio track. The clip keeps the usual zero-based timeline start, duration, source `inFrame` and linear gain. Reuse its clip ID to edit the placement. Existing audio tracks without a role remain narration. Clips must fit their source WAV and sequence. Clips in the same role cannot overlap, while background and narration placements can overlap without changing the narration intervals or captions.
 
-`inspect.timeline` reports background as `kind: "background"`. It never counts as narration for caption coverage. A does not mix or duck sound. A sequence video request intersecting a background placement fails with `BACKGROUND_AUDIO_MIX_UNAVAILABLE` instead of silently omitting the track. Silent previews, scene-only renders and disjoint video requests retain their existing behavior. The default renderer is unchanged.
+`inspect.timeline` reports background as `kind: "background"`. It never counts as narration for caption coverage. A originally rejected sequence video requests that intersected a background placement, rather than silently omitting the track. B adds audible mixing to those Remotion exports without changing the timeline contract. Silent previews, scene-only renders and disjoint video requests retain their existing behavior.
 
 ```sh
 npm run accept:p2-6-a
@@ -447,3 +447,17 @@ npm run accept:p2-6-a
 The acceptance imports real synthetic PCM WAVs, verifies independent background placement and edits with narration and captions preserved, and checks atomic rejection of invalid placements. It removes the original import files, reopens the retained project, and verifies the original, edited and restored timelines and exact WAV bytes. CI runs this immediately after narration and caption acceptance and publishes the timeline snapshots, source WAVs and report as `background-audio-evidence`. P2.6-B covers audible mixing and ducking.
 
 [Acceptance](../scripts/background-audio-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml)
+
+### B — Mix and duck
+
+A Remotion sequence video range that intersects a nonzero-gain background clip mixes the retained narration and background WAVs to 48 kHz stereo PCM before AAC encoding. Background-only ranges use the same path. The timeline's linear clip gain still applies, and mono narration preserves its legacy level in each stereo channel. Ranges without active background keep the previous delivery path. There is no new tool, mix setting, renderer selection or caption behavior.
+
+Positive-gain narration placements lower only the background track to one quarter of its configured level (about −12 dB). The gain ramps down over 50 ms at narration onset and rises over 150 ms after the placement ends. The trigger is the declared timeline, not speech detection or captions. Zero-gain narration does not trigger it. The sum saturates at the PCM limits if needed and is not normalized.
+
+```sh
+npm run accept:p2-6-b
+```
+
+The acceptance compares narration-only and mixed renders using distinct approved source tones. It checks decoded AAC levels before, during and after narration alongside unchanged narration and visuals, and checks the same mix through the foreground and background job paths. CI runs it after the background placement scenario and publishes the comparison as `audio-mix-evidence`. P2.6-C covers precise decoded timing.
+
+[Acceptance](../scripts/audio-mix-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml)

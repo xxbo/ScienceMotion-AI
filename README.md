@@ -177,7 +177,9 @@ Creative Host can opt into `SvgFfmpegProjectGraphRenderer` for a single shot of 
 
 `npm run accept:p2-5-c` uses B's artifacts from the same checkout to verify an optional Blender replacement. It checks the original and alternate edits frame by frame and reopens both by content ID without rerendering. CI publishes `blender-shot-replacement-evidence`. [P2.5-C optional replacement](docs/P2-PLAN.md#c--optional-replacement-and-recovery).
 
-`npm run accept:p2-6-a` verifies independent background WAV placement, edits and snapshot recovery alongside narration and captions. CI publishes `background-audio-evidence`. Audible mixing and ducking remain in P2.6-B. [P2.6-A background audio](docs/P2-PLAN.md#a--background-audio-track).
+`npm run accept:p2-6-a` verifies independent background WAV placement, edits and snapshot recovery alongside narration and captions. CI publishes `background-audio-evidence`. [P2.6-A background audio](docs/P2-PLAN.md#a--background-audio-track).
+
+`npm run accept:p2-6-b` verifies that Remotion mixes retained narration and background WAVs into the export and lowers the background during narration placements. CI publishes `audio-mix-evidence` with media and decoded level checks. [P2.6-B mix and duck](docs/P2-PLAN.md#b--mix-and-duck).
 
 ## Design and documentation
 
