@@ -42,6 +42,7 @@ export type TimelineInspectionInterval = TimelineFrameRange & (
   | { kind: "shot"; shotId: string; sceneId: string; sourceStartFrame: number }
   | { kind: "png"; clipId: string; assetId: string; artifactId: string }
   | { kind: "narration"; clipId: string; assetId: string; artifactId: string; sourceStartFrame: number; gain: number }
+  | { kind: "background"; clipId: string; assetId: string; artifactId: string; sourceStartFrame: number; gain: number }
   | { kind: "caption"; captionId: string }
   | { kind: "crossfade"; fromShotId: string; toShotId: string }
 );

@@ -4,6 +4,7 @@ export type ColorSpace = "srgb" | "linear-srgb" | "display-p3" | "rec2020" | "ac
 export type NodeType = "group" | "text" | "shape" | "path" | "mesh" | "image" | "video" | "camera" | "light" | "emitter" | "simulation" | "custom";
 export type ComponentKind = "geometry" | "material" | "camera" | "light" | "text" | "image" | "video" | "animation" | "constraint" | "simulation" | "renderer-extension" | "physics" | "rig" | "environment" | "post-processing" | "custom";
 export type TrackKind = "video" | "audio" | "caption" | "animation" | "effect";
+export type AudioTrackRole = "narration" | "background";
 export type Vector3 = [number, number, number];
 export type Interpolation = "linear" | "step" | "bezier" | "hermite";
 
@@ -70,7 +71,11 @@ export interface ProjectDependency {
   toType: "node" | "scene" | "shot" | "asset" | "prefab" | "clip"; toId: string;
   relation: "uses" | "instances" | "references" | "parent-of" | "derived-from";
 }
-export interface Track { id: string; name: string; kind: TrackKind; clipIds: string[] }
+export interface Track {
+  id: string; name: string; kind: TrackKind; clipIds: string[];
+  /** Only audio tracks have a role. Existing role-less audio tracks remain narration. */
+  audioRole?: AudioTrackRole;
+}
 export interface Shot { id: string; name: string; sceneId: string; startFrame: number; durationFrames: number; inFrame?: number; transitionIn?: string; transitionOut?: string }
 export interface Clip { id: string; assetId: string; startFrame: number; durationFrames: number; inFrame?: number; gain?: number }
 export interface PcmWavInfo { sampleRate: number; channels: number; sampleCount: number }

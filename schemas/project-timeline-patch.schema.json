@@ -52,6 +52,7 @@
             "properties": {
               "op": { "const": "place-clip" },
               "trackId": { "$ref": "#/definitions/identity" },
+              "audioRole": { "enum": ["narration", "background"] },
               "clip": {
                 "type": "object",
                 "additionalProperties": false,

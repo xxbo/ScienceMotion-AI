@@ -62,6 +62,19 @@ test("range inspection clips all intervals and advances the source-frame origin"
   assert.throws(() => inspectProjectTimeline(snapshot(fixture()), { range: { startFrame: 28, durationFrames: 3 } }), /inside the first sequence/);
 });
 
+test("background intervals retain source and gain evidence but never cover caption narration gaps", () => {
+  const p = fixture(), options = { range: { startFrame: 9, durationFrames: 9 }, requireNarrationForCaptions: true };
+  const prior = inspectProjectTimeline(snapshot(p), options);
+  p.sequences[0].trackIds!.push("background");
+  p.tracks!.push({ id: "background", name: "Background", kind: "audio", audioRole: "background", clipIds: ["bed"] });
+  p.clips!.push({ id: "bed", assetId: "wav", startFrame: 5, durationFrames: 15, inFrame: 1, gain: 0.25 });
+  const report = inspectProjectTimeline(snapshot(p), options);
+  assert.deepEqual(report.intervals.find(i => i.kind === "background"), { kind: "background", clipId: "bed", assetId: "wav",
+    artifactId: `sha256:${assetHash}`, gain: 0.25, startFrame: 9, endFrame: 18, sourceStartFrame: 5 });
+  assert.deepEqual(report.intervals.filter(i => i.kind !== "background"), prior.intervals);
+  assert.deepEqual(report.issues, prior.issues);
+});
+
 test("timeline reports are bounded and require snapshot integrity", () => {
   const p = createEmptyProject({ id: "large", name: "Large", episodeId: "e", durationFrames: 10_000, createdAt: date });
   p.sequences[0].captions = Array.from({ length: 2001 }, (_, i) => ({ id: `cue-${i}`, text: "x", startFrame: i * 2, durationFrames: 1 }));

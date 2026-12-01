@@ -459,6 +459,18 @@ jobs:
           path: out/narration/
           if-no-files-found: error
 
+      - name: Verify independent background audio placement and snapshot recovery
+        id: background-audio
+        run: npm run accept:p2-6-a
+
+      - name: Upload background audio acceptance evidence
+        if: ${{ !cancelled() && (steps.background-audio.outcome == 'success' || steps.background-audio.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: background-audio-evidence
+          path: out/background-audio/
+          if-no-files-found: error
+
       - name: Verify integrated short creation, inspection, repair and recovery
         id: integrated-creative
         run: npm run accept:p1-3

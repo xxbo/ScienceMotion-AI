@@ -5,6 +5,7 @@ import type { TimelinePatchOperation } from "../contracts/project-patch";
 import { buildProjectRenderModel } from "../renderers/remotion/project-render-model";
 import { createEmptyProject } from "./empty-project";
 import { applyProjectPatch } from "./project-patches";
+import { firstSequenceAudioClips, firstSequenceBackgroundAudioClips } from "./project-timeline";
 import { chooseInspectionFrames } from "./snapshot-inspection";
 
 const createdAt = "2026-11-20T00:00:00.000Z";
@@ -116,4 +117,49 @@ test("timed captions replace and clear cues and use half-open global frames", ()
   const removed = edit(moved, { op: "set-caption", captionId: "note", caption: null });
   assert.equal(removed.sequences[0].captions, undefined);
   assert.equal(buildProjectRenderModel(first, 102).caption?.text, "缓存");
+});
+
+function wavProject() {
+  const source = project(), wavHash = "c".repeat(64);
+  source.assets.push({ id: "wav", kind: "audio", contentHash: wavHash, uri: `artifact://sha256/${wavHash}`,
+    metadata: { mediaType: "audio/wav", sampleRate: 48000, channels: 1, sampleCount: 48000 } });
+  return source;
+}
+
+const voice = { op: "place-clip", trackId: "voice",
+  clip: { id: "voice-1", assetId: "wav", startFrame: 4, durationFrames: 8 } } as const;
+const background = { op: "place-clip", trackId: "bed", audioRole: "background",
+  clip: { id: "bed-1", assetId: "wav", startFrame: 2, durationFrames: 14, inFrame: 3, gain: 0.5 } } as const;
+
+test("background and legacy narration share the sequence clock without reclassifying tracks", () => {
+  const source = wavProject(), existing = edit(source, voice), edited = edit(existing, background);
+  assert.deepEqual(existing.tracks, [{ id: "voice", name: "voice", kind: "audio", clipIds: ["voice-1"] }]);
+  assert.equal(edited.tracks?.[1].audioRole, "background");
+  assert.deepEqual(firstSequenceAudioClips(edited), firstSequenceAudioClips(existing));
+  assert.deepEqual(firstSequenceBackgroundAudioClips(existing), []);
+  assert.deepEqual(firstSequenceBackgroundAudioClips(edited).map(item => item.clip), [background.clip]);
+  const { audioRole: _role, ...operation } = background;
+  const moved = edit(edited, { ...operation, clip: { ...background.clip, startFrame: 15, inFrame: 4 } });
+  assert.equal(moved.tracks?.[1].audioRole, "background");
+  assert.equal(firstSequenceBackgroundAudioClips(moved)[0].clip.startFrame, 15);
+  assert.equal(firstSequenceBackgroundAudioClips(edited)[0].clip.startFrame, 2);
+  assert.deepEqual(firstSequenceAudioClips(moved), firstSequenceAudioClips(existing));
+  const movedToNewTrack = edit(moved, { ...operation, trackId: "new-bed" });
+  assert.deepEqual(movedToNewTrack.tracks?.map(({ audioRole, clipIds }) => [audioRole, clipIds]), [
+    [undefined, ["voice-1"]], ["background", []], ["background", ["bed-1"]],
+  ]);
+  assert.deepEqual(firstSequenceAudioClips(movedToNewTrack), firstSequenceAudioClips(existing));
+});
+
+test("role, retained WAV bounds and per-role overlap are enforced atomically", () => {
+  const edited = edit(wavProject(), voice, background), before = structuredClone(edited);
+  assert.throws(() => edit(edited, { ...voice, audioRole: "background" }), /keeps its role/);
+  assert.throws(() => edit(edited, { ...background, audioRole: "narration" }), /keeps its role/);
+  assert.throws(() => edit(edited, { ...place("overlay", 30), audioRole: "background" } as TimelinePatchOperation), /audio role requires/);
+  assert.throws(() => edit(edited, { ...background, trackId: "other-bed", clip: { ...background.clip, id: "other" } }), /Background audio clip overlaps/);
+  assert.throws(() => edit(edited, { ...voice, trackId: "other-voice", clip: { ...voice.clip, id: "other" } }), /Narration clip overlaps/);
+  assert.throws(() => edit(edited, { ...background, clip: { ...background.clip, inFrame: 29 } }), /Background audio clip exceeds the WAV source/);
+  assert.throws(() => edit(edited, { ...background, clip: { ...background.clip, startFrame: 895 } }), /Background audio clip exceeds sequence bounds/);
+  assert.throws(() => edit(edited, { ...background, clip: { ...background.clip, gain: 2.1 } }), /Invalid background audio gain/);
+  assert.deepEqual(edited, before);
 });

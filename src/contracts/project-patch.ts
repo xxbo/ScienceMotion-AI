@@ -1,4 +1,4 @@
-import type { CaptionCue, Clip, FollowPathParameters, Keyframe, ProjectAnimationTrack, ProjectAsset, Scene, SceneNode, Shot, ShotTransition } from "./project";
+import type { AudioTrackRole, CaptionCue, Clip, FollowPathParameters, Keyframe, ProjectAnimationTrack, ProjectAsset, Scene, SceneNode, Shot, ShotTransition } from "./project";
 
 export interface ProjectPatchDocument {
   /** Patch protocol version, independent of the ProjectDocument format. */
@@ -21,7 +21,7 @@ export type TimelinePatchOperation =
   | { op: "move-shot"; shotId: string; startFrame: number }
   | { op: "trim-shot"; shotId: string; inFrame: number; durationFrames: number }
   | { op: "reorder-shots"; shotIds: string[]; startFrame?: number }
-  | { op: "place-clip"; trackId: string; clip: Clip }
+  | { op: "place-clip"; trackId: string; clip: Clip; audioRole?: AudioTrackRole }
   | { op: "set-caption"; captionId: string; caption: Omit<CaptionCue, "id"> | null }
   | { op: "set-transition"; fromShotId: string; toShotId: string; transition: Pick<ShotTransition, "type" | "durationFrames"> | null };
 

@@ -1,6 +1,6 @@
 import type { TimelineFrameRange, TimelineInspectionInterval, TimelineInspectionIssue, TimelineInspectionOptions, TimelineInspectionReport } from "../contracts/inspection";
 import { hashProject, type ProjectSnapshot } from "./project-snapshots";
-import { firstSequenceAudioClips, firstSequencePngClips, firstSequenceShots } from "./project-timeline";
+import { firstSequenceAudioClips, firstSequenceBackgroundAudioClips, firstSequencePngClips, firstSequenceShots } from "./project-timeline";
 import { SnapshotInspectionError } from "./snapshot-inspection";
 
 const MAX_TIMELINE_INTERVALS = 2000;
@@ -55,6 +55,8 @@ export function inspectProjectTimeline(saved: ProjectSnapshot, options: Timeline
   for (const { clip, artifactId } of firstSequencePngClips(project)) add({ kind: "png", clipId: clip.id, assetId: clip.assetId,
     artifactId, ...frames(clip.startFrame, clip.durationFrames) });
   for (const { clip, source } of firstSequenceAudioClips(project)) add({ kind: "narration", clipId: clip.id, assetId: clip.assetId,
+    artifactId: source.artifactId, gain: clip.gain ?? 1, sourceStartFrame: clip.inFrame ?? 0, ...frames(clip.startFrame, clip.durationFrames) });
+  for (const { clip, source } of firstSequenceBackgroundAudioClips(project)) add({ kind: "background", clipId: clip.id, assetId: clip.assetId,
     artifactId: source.artifactId, gain: clip.gain ?? 1, sourceStartFrame: clip.inFrame ?? 0, ...frames(clip.startFrame, clip.durationFrames) });
   for (const cue of sequence.captions ?? []) add({ kind: "caption", captionId: cue.id, ...frames(cue.startFrame, cue.durationFrames) });
   for (const transition of sequence.transitions ?? []) {
