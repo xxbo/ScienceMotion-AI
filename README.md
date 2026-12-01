@@ -183,6 +183,8 @@ Creative Host can opt into `SvgFfmpegProjectGraphRenderer` for a single shot of 
 
 `npm run accept:p2-6-c` measures source trim and audio placement against decoded video frames and captions in full and cropped MP4s. CI publishes `decoded-audio-timing-evidence`. [P2.6-C decoded audio timing](docs/P2-PLAN.md#c--decoded-audio-timing).
 
+`npm run accept:p2-6-d` assembles a complete narrated short and delivers a visual-only revision from a second snapshot. The acceptance verifies that the audio layout and decoded mix survive the edit. CI publishes `complete-short-revision-evidence`. [P2.6-D assemble and revise](docs/P2-PLAN.md#d--assemble-and-revise).
+
 ## Design and documentation
 
 Content generation and rendering remain independent. Creative tools share the canonical Project Graph; renderers interpret approved data without rewriting meaning. Track executable tools, catalogue entries and visually verified outputs separately.

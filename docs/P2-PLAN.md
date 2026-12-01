@@ -431,8 +431,8 @@ CI runs this check immediately after B in the existing Blender job. It publishes
 | A — Background audio track | Implemented | Import, place and edit a background WAV independently of narration, then recover its exact bytes and timeline after reopening |
 | B — Mix and duck | Implemented | Verify background gain and placement-driven ducking in combined AAC deliveries |
 | C — Decoded audio timing | Implemented | Measure placement, trim and A/V alignment directly in decoded full and cropped exports |
-| D — Assemble and revise | Next | Assemble a complete short, then revise it by snapshot without losing the audio layout |
-| E — Failure and recovery | Planned | Verify recovery and the final engineering delivery evidence |
+| D — Assemble and revise | Implemented | Deliver a complete short and its visual-only revision from independent snapshots with the same audio layout and decoded mix |
+| E — Failure and recovery | Next | Verify recovery and the final engineering delivery evidence |
 
 ### A — Background audio track
 
@@ -475,3 +475,17 @@ npm run accept:p2-6-c
 CI runs the timing acceptance after mixing and ducking and publishes the MP4s, source WAVs, snapshot and measurements as `decoded-audio-timing-evidence`. P2.6-D uses the audio workflow to assemble and revise a complete short.
 
 [Acceptance](../scripts/decoded-audio-timing-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml)
+
+### D — Assemble and revise
+
+The acceptance builds a 22-second Mandarin CPU-cache explainer at 640 × 360 and 15 fps. It introduces CPU, cache and memory, compares a hit with a miss, then explains locality. It reuses synthetic spoken narration from the repository's [30-second showcase](showcase/README.md) through an offline WAV extraction. An original procedural background score is placed as a separately retained WAV, and timed captions are burned into the video. Running the acceptance does not call a speech service.
+
+The visual-only revision clarifies the cache-hit route in the middle scene. The original and edited deliveries come from distinct approved snapshots. The comparison verifies that shot timing, caption cues, audio source bytes, placements, source trims and gains remain intact and that both MP4s decode to the same audio. The original delivery remains available for comparison with the revision.
+
+```sh
+npm run accept:p2-6-d
+```
+
+CI runs the complete-short acceptance after decoded timing and publishes both MP4s, both snapshots, the source WAVs, detail previews and a verification report as `complete-short-revision-evidence`. P2.6-E covers failure and recovery.
+
+[Acceptance](../scripts/complete-short-revision-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml)

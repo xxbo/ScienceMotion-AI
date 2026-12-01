@@ -30,6 +30,7 @@
     "scripts/background-audio-acceptance.ts",
     "scripts/audio-mix-acceptance.ts",
     "scripts/decoded-audio-timing-acceptance.ts",
+    "scripts/complete-short-revision-acceptance.ts",
     "scripts/integrated-creative-acceptance.ts",
     "scripts/creative-run-acceptance.ts",
     "scripts/creative-repair-acceptance.ts",
