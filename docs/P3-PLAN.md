@@ -20,8 +20,8 @@ Start with the fixture and existing interfaces. Research establishes what materi
 | Step | Status | Completion evidence |
 | --- | --- | --- |
 | A — Contract inventory and offline fixture | Implemented | Map the existing boundaries and verify the source-to-claim-to-narration links of a pinned CPU-cache Episode fixture with no provider |
-| B — Source and claim evidence | Next | Define how a source identity, exact quote or data locator, and claim link are recorded. Represent review status explicitly and keep a factual claim distinct from an illustration |
-| C — Minimum provider ingress | Planned | Trusted configuration selects an adapter and sets call limits. A redacted receipt identifies the adapter and version, request and output identities, and outcome. Invalid configuration, deadline, cancellation and provider errors have explicit outcomes |
+| B — Source and claim evidence | Implemented | Validate an opt-in companion with captured source bytes, exact quote or scalar data locators, and explicit, claim-bound review state. Keep factual claims distinct from illustrations |
+| C — Minimum provider ingress | Next | Trusted configuration selects an adapter and sets call limits. A redacted receipt identifies the adapter and version, request and output identities, and outcome. Invalid configuration, deadline, cancellation and provider errors have explicit outcomes |
 | D — Compatibility and failure replay | Planned | Verify legacy callers still work and replay recorded or fixture responses with no network or credentials. A failed, cancelled or late response does not overwrite an approved result |
 
 ### A — Contract inventory and offline fixture
@@ -46,7 +46,21 @@ npm run accept:p3-1-a
 
 The run uses the existing Episode validator for both the new fixture and the unchanged legacy example. It traces fixture IDs, checks the exact local source bytes and quotes, and exercises rejection of broken source or claim references and altered evidence. CI publishes `editorial-contract-baseline-evidence` from `out/editorial-contract-baseline/`. It includes the report, Episode fixture, source evidence companion and original source contents. [Acceptance script](../scripts/editorial-contract-baseline-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml).
 
-This does not fetch live sources, validate factual truth automatically, grant a license, choose a vendor, run a provider or render a short. It does not change the Episode, Project Graph, tool or renderer contracts or make sourcing mandatory for existing episodes. B defines the evidence and review contract before C introduces provider ingress. Actual source retrieval and editorial review follow in P3.2. Media attribution and use decisions belong to P3.5.
+This does not fetch live sources, validate factual truth automatically, grant a license, choose a vendor, run a provider or render a short. It does not change the Episode, Project Graph, tool or renderer contracts or make sourcing mandatory for existing episodes. B defines the evidence and review contract. C introduces provider ingress and P3.2 handles actual source retrieval and editorial review. Media attribution and use decisions belong to P3.5.
+
+### B — Source and claim evidence
+
+The opt-in companion has its own `1.0.0` schema and binds the Episode ID and full content hash. Existing Episode 1.0 files and their validator remain unchanged. `verifyEditorialEvidence(episode, bundle, sourceBytes)` takes an already validated Episode and a caller-supplied map of bytes keyed by their `sha256:<digest>` artifact IDs. Each source capture links an Episode source ID to an artifact, byte length and media type. The verifier checks the supplied bytes and does not fetch the source URL. [Contract types](../src/contracts/editorial-evidence.ts) · [Schema](../schemas/editorial-evidence.schema.json) · [Verifier](../src/platform/editorial-evidence.ts).
+
+Each citation names the source and an exact locator. A `utf8-lines` locator checks the quoted text across inclusive, one-based lines, accepting LF and CRLF. A `json-pointer` locator uses RFC 6901 to compare a decoded JSON scalar, rejecting duplicate member names rather than silently selecting a value. Claims link citations through their IDs. An approved factual claim needs citation coverage for every declared source. Pending and rejected claims can remain incomplete. An illustrative claim has a disclosure and no factual citations or Episode source IDs.
+
+Review is explicit. A `pending` record carries no decision metadata. An `approved` or `rejected` record carries the reviewer ID, timestamp, note and binding hash. The binding covers the claim and its own evidence rather than other claims or the review record. Changing those reviewed inputs invalidates the decision. Changing unrelated content still changes the full Episode hash, without necessarily invalidating another claim's review. Verification checks these bindings and records. It does not approve a claim, authenticate the reviewer, verify that a quote proves a scientific claim, or authorize use or publication.
+
+```sh
+npm run accept:p3-1-b
+```
+
+The offline acceptance checks capture bytes, locator resolution, claim classification and review binding on a small CPU-cache Episode fixture. CI publishes `editorial-evidence-contract-evidence` from `out/editorial-evidence-contract/`. The archive contains the report, companion, Episode fixture, storyboard and showcase evidence bytes. This step adds no provider, fetch operation, editing tool or renderer behavior. [Acceptance script](../scripts/editorial-evidence-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml).
 
 ## P3.2 — Research and evidence review
 
