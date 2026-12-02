@@ -317,6 +317,18 @@ jobs:
           path: out/editorial-contract-baseline/
           if-no-files-found: error
 
+      - name: Verify editorial evidence contract
+        id: editorial-evidence-contract
+        run: npm run accept:p3-1-b
+
+      - name: Upload editorial evidence contract evidence
+        if: ${{ !cancelled() && (steps.editorial-evidence-contract.outcome == 'success' || steps.editorial-evidence-contract.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: editorial-evidence-contract-evidence
+          path: out/editorial-evidence-contract/
+          if-no-files-found: error
+
       - name: Validate canonical project graph
         run: npm run validate:project
 

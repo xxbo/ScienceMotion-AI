@@ -33,6 +33,7 @@
     "scripts/complete-short-revision-acceptance.ts",
     "scripts/complete-short-recovery-acceptance.ts",
     "scripts/editorial-contract-baseline-acceptance.ts",
+    "scripts/editorial-evidence-acceptance.ts",
     "scripts/integrated-creative-acceptance.ts",
     "scripts/creative-run-acceptance.ts",
     "scripts/creative-repair-acceptance.ts",

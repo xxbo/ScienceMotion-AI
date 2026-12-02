@@ -189,6 +189,8 @@ Creative Host can opt into `SvgFfmpegProjectGraphRenderer` for a single shot of 
 
 `npm run accept:p3-1-a` verifies an offline CPU-cache editorial baseline using the existing Episode contract. It traces two source-backed claims to narration and visuals, and checks that a separate illustrative claim is not presented as a factual result. It does not call providers or change production schemas. CI publishes `editorial-contract-baseline-evidence`. [P3.1-A contract inventory and offline fixture](docs/P3-PLAN.md#a--contract-inventory-and-offline-fixture).
 
+`npm run accept:p3-1-b` verifies a versioned, opt-in evidence companion against an unchanged Episode and its source bytes. It checks exact quotes or scalar JSON locators, distinguishes factual claims from illustrations, and verifies explicit review records against claim and evidence changes. CI publishes `editorial-evidence-contract-evidence`. Validation does not approve claims or fetch sources. [P3.1-B source and claim evidence](docs/P3-PLAN.md#b--source-and-claim-evidence).
+
 ## Design and documentation
 
 Content generation and rendering remain independent. Creative tools share the canonical Project Graph; renderers interpret approved data without rewriting meaning. Track executable tools, catalogue entries and visually verified outputs separately.

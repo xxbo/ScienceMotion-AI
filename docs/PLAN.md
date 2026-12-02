@@ -111,6 +111,7 @@ P1.1's engineering gates have evidence; full visual closure is deferred to the f
 | 19d — implemented | P2.6-D complete short and revision | Deliver the original and visually revised short from separate snapshots, preserving narration, background, captions and the decoded audio mix |
 | 19e — implemented | P2.6-E complete short failure and recovery | Reject an export with a missing retained soundtrack without publishing a result or altering a known-good delivery, then explicitly restore the approved timeline after reopen and verify the recovered decoded media |
 | 20a — implemented | P3.1-A offline editorial contract baseline | Map existing contracts and trace sources through two factual CPU-cache claims to narration and visuals, with a separate illustrative claim. Verify the trace offline without changing production contracts |
+| 20b — implemented | P3.1-B source and claim evidence | Verify an opt-in Episode companion against exact source bytes and locators, distinguish facts from illustrations, and reject stale claim review records |
 | Final acceptance workstream — deferred | Consolidated human effect review | Review both P1.1 fixtures and representative later outputs, record defects/fixes and final reviewed main evidence |
 
 Land each verified increment independently. I2 is a bounded measurement feature, not a new Studio UI or a general autonomous video critic. Additional infrastructure needs an acceptance case that depends on it.
@@ -187,7 +188,7 @@ Project/plugin operation remains trusted and single-writer. The [P1.2 first slic
 | P1.4 | A–C deliver proposal preflight, bounded execution and inspection-driven repair. D–E cover delivery checks and end-to-end acceptance. [P1.4 plan](P1.4-PLAN.md) |
 | P1.5 | A–D implemented, with cross-plugin composition, paired engine measurements and shared snapshot delivery and recovery. [P1.5 plan](P1.5-PLAN.md) |
 | P2 | Engineering complete across motion, Three.js and cinematography, simulation and Manim, multi-engine editing, Blender and audio delivery. Human presentation review remains in final acceptance. [P2 plan](P2-PLAN.md) |
-| P3 | P3.1-A implemented. The offline editorial baseline is in place, and P3.1-B source and claim evidence is next. Research, LLM, TTS and media providers remain planned. [P3 plan](P3-PLAN.md) |
+| P3 | P3.1-A and B implemented. The offline baseline and opt-in evidence contract are in place. P3.1-C minimum provider ingress is next. Research, LLM, TTS and media providers remain planned. [P3 plan](P3-PLAN.md) |
 | P4 | Remote workers/storage, resumable/batch exports, metrics and optional Studio UI |
 
 Defer marketplace/distribution/signatures, automatic dependency solving, multi-plugin upgrade transactions, distributed storage/idempotency and elaborate GC scheduling until a demonstrated workflow needs them.
