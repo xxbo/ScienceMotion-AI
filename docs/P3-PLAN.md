@@ -21,8 +21,8 @@ Start with the fixture and existing interfaces. Research establishes what materi
 | --- | --- | --- |
 | A — Contract inventory and offline fixture | Implemented | Map the existing boundaries and verify the source-to-claim-to-narration links of a pinned CPU-cache Episode fixture with no provider |
 | B — Source and claim evidence | Implemented | Validate an opt-in companion with captured source bytes, exact quote or scalar data locators, and explicit, claim-bound review state. Keep factual claims distinct from illustrations |
-| C — Minimum provider ingress | Next | Trusted configuration selects an adapter and sets call limits. A redacted receipt identifies the adapter and version, request and output identities, and outcome. Invalid configuration, deadline, cancellation and provider errors have explicit outcomes |
-| D — Compatibility and failure replay | Planned | Verify legacy callers still work and replay recorded or fixture responses with no network or credentials. A failed, cancelled or late response does not overwrite an approved result |
+| C — Minimum provider ingress | Implemented | Trusted configuration pins one adapter and limits bytes, attempts, live calls and per-call waiting time. Offline adapters verify explicit outcomes and metadata-only receipts, including results returned after cancellation or timeout |
+| D — Compatibility and failure replay | Next | Verify legacy callers still work and replay recorded or fixture responses with no network or credentials. A failed, cancelled or late response does not overwrite an approved result |
 
 ### A — Contract inventory and offline fixture
 
@@ -61,6 +61,20 @@ npm run accept:p3-1-b
 ```
 
 The offline acceptance checks capture bytes, locator resolution, claim classification and review binding on a small CPU-cache Episode fixture. CI publishes `editorial-evidence-contract-evidence` from `out/editorial-evidence-contract/`. The archive contains the report, companion, Episode fixture, storyboard and showcase evidence bytes. This step adds no provider, fetch operation, editing tool or renderer behavior. [Acceptance script](../scripts/editorial-evidence-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml).
+
+### C — Minimum provider ingress
+
+`createProviderIngress(config, adapters)` selects an adapter from the trusted application list. `adapterId` and `adapterVersion` pin its identity. `timeoutMs`, `maxRequestBytes`, `maxResponseBytes`, `maxCalls` and `maxConcurrentCalls` set the per-call deadline, byte limits, lifetime attempt budget and live-call limit. An `invoke(request, { signal })` call passes bytes to the adapter with an abort signal and makes at most one attempt. Its request does not select the provider. Provider-specific encoding, credentials and any network access belong to the adapter, not the ingress API or renderers.
+
+An invocation returns `{ receipt, output? }`. The versioned receipt carries `invocationId`, the pinned `adapter`, `attempted` and a typed `outcome`. When recorded, `request` and `output` identify exact bytes by SHA-256 and byte length rather than storing either body. Output is present only on success. Invalid configuration fails before dispatch. Typed invocation outcomes distinguish rejected calls, provider and response failures, cancellation and deadline expiry. Raw adapter errors, configuration and credentials are not part of the receipt. A hash is an identity, not encryption or a promise of anonymity.
+
+A deadline or cancellation ends ingress waiting and signals cancellation to the adapter. Late results do not become successful output. If the adapter does not settle promptly, its live-call slot stays occupied until its work settles. This does not guarantee that external work or charges can be stopped. Ingress does not publish an artifact, edit a project, authorize a tool or trigger rendering. Durable replay and preservation of already approved results are the next increment.
+
+```sh
+npm run accept:p3-1-c
+```
+
+CI runs with in-process offline adapters and publishes `provider-ingress-evidence` from `out/provider-ingress-evidence/`. Inspect `evidence.json` and `receipts.json` for configuration, limits, failure and late-result cases. The artifact contains no raw payloads or credentials. [Contract types](../src/contracts/provider-ingress.ts) · [Receipt schema](../schemas/provider-ingress-receipt.schema.json) · [Ingress](../src/platform/provider-ingress.ts) · [Acceptance script](../scripts/provider-ingress-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml).
 
 ## P3.2 — Research and evidence review
 

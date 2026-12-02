@@ -75,6 +75,7 @@
     "accept:p2-6-e": "tsx scripts/complete-short-recovery-acceptance.ts",
     "accept:p3-1-a": "tsx scripts/editorial-contract-baseline-acceptance.ts",
     "accept:p3-1-b": "tsx scripts/editorial-evidence-acceptance.ts",
+    "accept:p3-1-c": "tsx scripts/provider-ingress-acceptance.ts",
     "accept:catalogue-scale": "tsx scripts/catalogue-scale-acceptance.ts",
     "host:stdio": "tsx scripts/creative-host-server.ts",
     "accept:ai-trial": "tsx scripts/ai-trial-acceptance.ts",

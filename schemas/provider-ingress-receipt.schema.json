@@ -1,0 +1,121 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://xxbo.github.io/ScienceMotion-AI/schemas/provider-ingress-receipt.schema.json",
+  "title": "ScienceMotion Provider Ingress Receipt",
+  "description": "Redacted evidence of one local ingress invocation. This is not a publication or proof of remote cancellation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "invocationId", "adapter", "attempted", "outcome"],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "invocationId": {
+      "type": "string",
+      "minLength": 36,
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "adapter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version"],
+      "properties": {
+        "id": { "type": "string", "maxLength": 96, "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*(?![\\s\\S])" },
+        "version": { "type": "string", "maxLength": 64, "pattern": "^(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?![\\s\\S])" }
+      }
+    },
+    "attempted": { "type": "boolean" },
+    "request": { "$ref": "#/definitions/payloadIdentity" },
+    "output": { "$ref": "#/definitions/payloadIdentity" },
+    "outcome": { "$ref": "#/definitions/outcome" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "attempted": { "const": true } } },
+      "then": { "properties": { "request": {} }, "required": ["request"] }
+    },
+    {
+      "if": { "properties": { "outcome": { "type": "object", "properties": { "status": { "const": "succeeded" } } } } },
+      "then": { "properties": { "attempted": { "const": true }, "output": {} }, "required": ["output"] },
+      "else": { "not": { "properties": { "output": {} }, "required": ["output"] } }
+    },
+    {
+      "if": {
+        "properties": { "outcome": { "type": "object", "properties": { "status": { "enum": ["timed-out", "failed"] } } } }
+      },
+      "then": { "properties": { "attempted": { "const": true } } }
+    },
+    {
+      "if": { "properties": { "outcome": { "type": "object", "properties": { "status": { "const": "rejected" } } } } },
+      "then": { "properties": { "attempted": { "const": false } } }
+    },
+    {
+      "if": { "properties": { "outcome": { "type": "object", "required": ["code"], "properties": {
+        "code": { "enum": ["PROVIDER_CALL_LIMIT", "PROVIDER_BUSY"] }
+      } } } },
+      "then": { "properties": { "request": {} }, "required": ["request"] }
+    },
+    {
+      "if": { "properties": { "outcome": { "type": "object", "required": ["code"], "properties": {
+        "code": { "enum": ["PROVIDER_REQUEST_INVALID", "PROVIDER_REQUEST_LIMIT"] }
+      } } } },
+      "then": { "not": { "properties": { "request": {} }, "required": ["request"] } }
+    },
+    {
+      "if": { "properties": { "attempted": { "const": false }, "outcome": {
+        "type": "object", "properties": { "status": { "const": "cancelled" } }
+      } } },
+      "then": { "not": { "properties": { "request": {} }, "required": ["request"] } }
+    }
+  ],
+  "definitions": {
+    "payloadIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sha256", "byteLength"],
+      "properties": {
+        "sha256": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9a-f]{64}$" },
+        "byteLength": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+      }
+    },
+    "outcome": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status"],
+          "properties": { "status": { "const": "succeeded" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "code"],
+          "properties": { "status": { "const": "cancelled" }, "code": { "const": "PROVIDER_CANCELLED" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "code"],
+          "properties": { "status": { "const": "timed-out" }, "code": { "const": "PROVIDER_DEADLINE" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "code"],
+          "properties": {
+            "status": { "const": "failed" },
+            "code": { "enum": ["PROVIDER_FAILURE", "PROVIDER_RESPONSE_INVALID", "PROVIDER_RESPONSE_LIMIT"] }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "code"],
+          "properties": {
+            "status": { "const": "rejected" },
+            "code": { "enum": ["PROVIDER_REQUEST_INVALID", "PROVIDER_REQUEST_LIMIT", "PROVIDER_CALL_LIMIT", "PROVIDER_BUSY"] }
+          }
+        }
+      ]
+    }
+  }
+}
