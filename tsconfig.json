@@ -35,6 +35,7 @@
     "scripts/editorial-contract-baseline-acceptance.ts",
     "scripts/editorial-evidence-acceptance.ts",
     "scripts/provider-ingress-acceptance.ts",
+    "scripts/provider-replay-acceptance.ts",
     "scripts/integrated-creative-acceptance.ts",
     "scripts/creative-run-acceptance.ts",
     "scripts/creative-repair-acceptance.ts",

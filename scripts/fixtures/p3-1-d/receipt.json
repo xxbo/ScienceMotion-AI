@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "1.0.0",
+  "invocationId": "611cc3bc-46ce-4d24-add1-b93769f19aa2",
+  "adapter": {
+    "id": "offline.replay-fixture",
+    "version": "1.0.0"
+  },
+  "attempted": true,
+  "request": {
+    "sha256": "87dbc0625cd98ff5d023ee4d7110c387dad6fd33a6640da41351a946981d7aa2",
+    "byteLength": 47
+  },
+  "output": {
+    "sha256": "d75e8545490d49be9e272020b6cd292f8646e1f09272ae07b571efe07e45bef3",
+    "byteLength": 46
+  },
+  "outcome": {
+    "status": "succeeded"
+  }
+}

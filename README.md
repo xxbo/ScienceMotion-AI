@@ -193,6 +193,8 @@ Creative Host can opt into `SvgFfmpegProjectGraphRenderer` for a single shot of 
 
 `npm run accept:p3-1-c` checks a trusted, version-pinned provider adapter with offline fixtures. It verifies byte and call limits, timeout and cancellation, suppression of late results, and receipts that contain metadata instead of payloads or raw errors. CI publishes `provider-ingress-evidence`. This step adds no live provider or rendering dependency. [P3.1-C minimum provider ingress](docs/P3-PLAN.md#c--minimum-provider-ingress).
 
+`npm run accept:p3-1-d` verifies local replay of stored provider receipts against a pinned adapter identity and exact request bytes. Replay of a recorded success requires separately retained result bytes. The acceptance verifies that unsuccessful outcomes leave prior approvals intact. CI publishes `provider-replay-evidence`. Replay never dispatches a provider or publishes content. [P3.1-D compatibility and failure replay](docs/P3-PLAN.md#d--compatibility-and-failure-replay).
+
 ## Design and documentation
 
 Content generation and rendering remain independent. Creative tools share the canonical Project Graph; renderers interpret approved data without rewriting meaning. Track executable tools, catalogue entries and visually verified outputs separately.

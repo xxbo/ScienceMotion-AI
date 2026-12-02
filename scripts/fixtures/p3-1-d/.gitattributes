@@ -1,0 +1,3 @@
+# Exact recorded payloads. Do not change their line endings on checkout.
+request.txt -text
+output.txt -text
