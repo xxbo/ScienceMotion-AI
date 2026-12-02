@@ -38,6 +38,7 @@
     "scripts/provider-replay-acceptance.ts",
     "scripts/validate-reference-intake.ts",
     "scripts/reference-intake-acceptance.ts",
+    "scripts/github-research-acceptance.ts",
     "scripts/integrated-creative-acceptance.ts",
     "scripts/creative-run-acceptance.ts",
     "scripts/creative-repair-acceptance.ts",

@@ -367,6 +367,18 @@ jobs:
           path: out/reference-intake-evidence/evidence.json
           if-no-files-found: error
 
+      - name: Verify bounded GitHub research retrieval
+        id: github-research
+        run: npm run accept:p3-2-b
+
+      - name: Upload GitHub research evidence
+        if: ${{ !cancelled() && (steps.github-research.outcome == 'success' || steps.github-research.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: github-research-evidence
+          path: out/github-research-evidence/evidence.json
+          if-no-files-found: error
+
       - name: Validate canonical project graph
         run: npm run validate:project
 
