@@ -1,0 +1,166 @@
+{
+  "schemaVersion": "1.0.0",
+  "episode": {
+    "id": "p3-1-a-cpu-cache",
+    "title": "CPU 缓存：来源、论断与旁白追溯样例",
+    "language": "zh-CN",
+    "audience": "科普入门",
+    "durationFrames": 432,
+    "fps": 24,
+    "outputProfile": {
+      "width": 640,
+      "height": 360,
+      "aspectRatio": "16:9"
+    }
+  },
+  "sources": [
+    {
+      "id": "source-cache-storyboard",
+      "title": "CPU Cache — Storyboard",
+      "publisher": "ScienceMotion-AI",
+      "url": "https://github.com/xxbo/ScienceMotion-AI/blob/c56739f09a29ab0a6bbef3623e4dc55c58e17fdc/docs/episodes/cpu-cache/storyboard.md#L10-L11",
+      "retrievedAt": "2026-12-02T01:07:13Z"
+    },
+    {
+      "id": "source-cache-showcase",
+      "title": "CPU-cache capability sample — evidence",
+      "publisher": "ScienceMotion-AI",
+      "url": "https://github.com/xxbo/ScienceMotion-AI/blob/c56739f09a29ab0a6bbef3623e4dc55c58e17fdc/docs/showcase/evidence.json#L162",
+      "retrievedAt": "2026-12-02T01:07:13Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "claim-cache-routes",
+      "statement": "缓存命中时可从缓存返回数据；未命中时可能查找更低层级，必要时访问主存。",
+      "sourceIds": [
+        "source-cache-storyboard"
+      ],
+      "confidence": "medium",
+      "caveats": [
+        "这里描述概念路径，不代表特定处理器的完整实现或实测时延。"
+      ]
+    },
+    {
+      "id": "claim-cache-locality",
+      "statement": "程序可能再次访问最近使用的数据，也可能连续访问相邻的数据。",
+      "sourceIds": [
+        "source-cache-showcase"
+      ],
+      "confidence": "medium",
+      "caveats": [
+        "不同工作负载的局部性不同，不能从本样例推断固定命中率。"
+      ]
+    },
+    {
+      "id": "claim-repeat-access-example",
+      "statement": "用 A、B、A 的虚构访问序列示意重复访问 A。",
+      "sourceIds": [],
+      "confidence": "illustrative",
+      "caveats": [
+        "示意，不是硬件实测。也不保证第三次访问一定命中。"
+      ]
+    }
+  ],
+  "narration": [
+    {
+      "id": "narration-cache-routes",
+      "text": "命中时，数据可从缓存返回。未命中时，可能要查找更低层级，必要时访问主存。",
+      "claimIds": [
+        "claim-cache-routes"
+      ],
+      "timing": {
+        "startFrame": 0,
+        "endFrame": 144
+      }
+    },
+    {
+      "id": "narration-cache-locality",
+      "text": "程序有时会再用刚访问过的数据，也有时会接着访问相邻的数据。",
+      "claimIds": [
+        "claim-cache-locality"
+      ],
+      "timing": {
+        "startFrame": 144,
+        "endFrame": 288
+      }
+    },
+    {
+      "id": "narration-repeat-access-example",
+      "text": "按 A、B、A 的顺序画三个访问，最后又回到 A。示意，不是硬件实测。",
+      "claimIds": [
+        "claim-repeat-access-example"
+      ],
+      "timing": {
+        "startFrame": 288,
+        "endFrame": 432
+      }
+    }
+  ],
+  "shots": [
+    {
+      "id": "shot-cache-routes",
+      "sceneType": "cache-hit",
+      "durationFrames": 144,
+      "narrationIds": [
+        "narration-cache-routes"
+      ],
+      "sceneIntent": {
+        "summary": "用两条示意路径区分命中与未命中。"
+      },
+      "transition": "cut"
+    },
+    {
+      "id": "shot-cache-locality",
+      "sceneType": "memory-locality",
+      "durationFrames": 144,
+      "narrationIds": [
+        "narration-cache-locality"
+      ],
+      "sceneIntent": {
+        "summary": "对比重复访问与访问相邻位置。"
+      },
+      "transition": "cut"
+    },
+    {
+      "id": "shot-repeat-access-example",
+      "sceneType": "memory-locality",
+      "durationFrames": 144,
+      "narrationIds": [
+        "narration-repeat-access-example"
+      ],
+      "sceneIntent": {
+        "summary": "依次高亮 A、B、A，标注「示意，不是硬件实测」。",
+        "data": {
+          "illustrative": true
+        }
+      },
+      "transition": "cut"
+    }
+  ],
+  "assets": [],
+  "audioCues": [],
+  "captions": [
+    {
+      "id": "caption-cache-routes",
+      "narrationId": "narration-cache-routes",
+      "text": "命中时，数据可从缓存返回。未命中时，可能要查找更低层级，必要时访问主存。",
+      "startFrame": 0,
+      "endFrame": 144
+    },
+    {
+      "id": "caption-cache-locality",
+      "narrationId": "narration-cache-locality",
+      "text": "程序有时会再用刚访问过的数据，也有时会接着访问相邻的数据。",
+      "startFrame": 144,
+      "endFrame": 288
+    },
+    {
+      "id": "caption-repeat-access-example",
+      "narrationId": "narration-repeat-access-example",
+      "text": "按 A、B、A 的顺序画三个访问，最后又回到 A。示意，不是硬件实测。",
+      "startFrame": 288,
+      "endFrame": 432
+    }
+  ]
+}

@@ -305,6 +305,18 @@ jobs:
       - name: Validate renderer-neutral episode package
         run: npm run validate:episode
 
+      - name: Verify offline editorial contract baseline
+        id: editorial-contract-baseline
+        run: npm run accept:p3-1-a
+
+      - name: Upload editorial contract baseline evidence
+        if: ${{ !cancelled() && (steps.editorial-contract-baseline.outcome == 'success' || steps.editorial-contract-baseline.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: editorial-contract-baseline-evidence
+          path: out/editorial-contract-baseline/
+          if-no-files-found: error
+
       - name: Validate canonical project graph
         run: npm run validate:project
 

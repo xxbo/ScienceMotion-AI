@@ -1,0 +1,94 @@
+# P3 — Research, providers and provenance
+
+Last updated 2026-12-02
+
+P3 adds the upstream path from a research brief to an approved, source-linked short. P2 already covers rendering, timed narration, mixing, delivery and restoration. Reuse those paths and keep the Project Graph as the only editable rendering model. Provider outputs are proposals or input artifacts, not authority to edit a project. Renderers still consume approved snapshots and retained bytes without calling a research, language, voice or media service. [Later roadmap](PLAN.md#later-roadmap) · [Platform boundaries](PLATFORM_VISION.md#non-negotiable-boundaries) · [P2 delivery](P2-PLAN.md#p26--audio-and-final-delivery).
+
+| Milestone | Planned increments |
+| --- | --- |
+| P3.1 — Data contracts and provider foundation | A inventory and offline fixture, B source and claim evidence, C minimum provider ingress, D compatibility and failure replay |
+| P3.2 — Research and evidence review | A reference intake, B one research adapter, C claim links and review, D negative and update evidence |
+| P3.3 — LLM script and shot proposals | A one LLM adapter, B source-linked drafts, C validation and approved handoff, D live trial and replay |
+| P3.4 — Segment TTS | A segment and voice contract, B one TTS adapter, C timed placement and selective regeneration, D failure and restoration |
+| P3.5 — Media rights and provenance | A evidence and rights policy, B one media adapter, C approved import and attribution, D rejection and recovery |
+| P3.6 — End-to-end delivery | A one complete brief, B a second topic, C targeted revision and recovery, D release evidence |
+
+Start with the fixture and existing interfaces. Research establishes what material may be offered to the LLM. The TTS and media adapters can be built independently once their input and approval boundaries are known. Integrate one adapter per capability before adding choices. Keep new provider tests deterministic and offline in normal CI. Record any separately configured live trial as live evidence, without treating provider nondeterminism or credential availability as a CI guarantee. Remote workers, remote storage, batch delivery, platform metrics and Studio UI remain P4. Human presentation review remains the separate [final acceptance workstream](PLAN.md#final-human-acceptance-workstream).
+
+## P3.1 — Data contracts and provider foundation
+
+| Step | Status | Completion evidence |
+| --- | --- | --- |
+| A — Contract inventory and offline fixture | Implemented | Map the existing boundaries and verify the source-to-claim-to-narration links of a pinned CPU-cache Episode fixture with no provider |
+| B — Source and claim evidence | Next | Define how a source identity, exact quote or data locator, and claim link are recorded. Represent review status explicitly and keep a factual claim distinct from an illustration |
+| C — Minimum provider ingress | Planned | Trusted configuration selects an adapter and sets call limits. A redacted receipt identifies the adapter and version, request and output identities, and outcome. Invalid configuration, deadline, cancellation and provider errors have explicit outcomes |
+| D — Compatibility and failure replay | Planned | Verify legacy callers still work and replay recorded or fixture responses with no network or credentials. A failed, cancelled or late response does not overwrite an approved result |
+
+### A — Contract inventory and offline fixture
+
+The main baseline is `c56739f09a29ab0a6bbef3623e4dc55c58e17fdc`. The useful gap is between data we can represent and evidence we can rely on. Episode already has source, claim and narration IDs. Its current validator checks their structure and references. The committed CPU-cache Episode has an empty source list and claim entries with no source IDs, so compatibility with that validator is not evidence of sourcing. It remains a legacy fixture rather than the example for sourced P3 work. [Episode contract](../src/contracts/episode.ts) · [Episode validator](../scripts/validate-episode.mjs) · [Legacy episode](../episodes/cpu-cache/episode.json).
+
+| Existing boundary | Reuse in P3 | Gap left to later increments |
+| --- | --- | --- |
+| Episode 1.0 | Keep sources, claims, narration and shot intent upstream. A claim can carry a confidence label, caveats, a value and a unit | Source location, evidence capture, claim review and change impact are not supplied by reference validation |
+| P1.4 CreativePlanner and scoped Host | Feed approved inputs and the discovered tool catalogue to the existing proposal path. Keep exact tool versions, validation and execution grants with the Host | An actual provider adapter, its configuration, cost and retry boundaries, and safe per-call evidence are not part of the planner protocol |
+| Project Graph 1.1 and P2 audio and video | Use the existing revisioned scene, timeline, asset and snapshot boundaries. Keep the episode identity as an editorial link | Upstream source and approval evidence must be linked to the delivery without introducing a second rendering timeline |
+| Approved imports and content-addressed artifacts | Use already supported PNG and PCM WAV imports with retained bytes. Asset metadata can already carry license and attribution text | The presence of metadata does not prove permission. Separate sources, generation records and approved uses must remain attributable even when bytes deduplicate |
+| Legacy Edge TTS recipe | Keep the existing CPU-cache demonstration working | The recipe creates one episode MP3. It does not provide versioned per-segment synthesis evidence or an approved Host WAV handoff |
+
+[Planning boundary](P1.4-PLAN.md#a--planning-interface) · [Project contract](../src/contracts/project.ts) · [Approved imports](P1.3-PLAN.md#a--approved-png-imports) · [Artifact contract](../src/contracts/artifact.ts) · [Legacy TTS recipe](../scripts/voice/generate_narration.py).
+
+The fixture `p3-1-a-cpu-cache` links two documentary claims, on cache hit and miss paths and locality, to a narration segment, shot intent and caption each. A third segment deliberately labels the A–B–A access sequence as illustrative, not hardware measurement and not a promise of a cache hit. The two sources are first-party records already in the repository, the CPU-cache storyboard and the showcase evidence. A fixture-local companion ties the original UTF-8 bytes and their SHA-256s to numbered quote ranges at the baseline commit. The companion is test data, not the P3 source contract or a substitute for independent research. [Episode fixture](../scripts/fixtures/p3-1-a/episode.json) · [Source evidence fixture](../scripts/fixtures/p3-1-a/source-evidence.json).
+
+```sh
+npm run accept:p3-1-a
+```
+
+The run uses the existing Episode validator for both the new fixture and the unchanged legacy example. It traces fixture IDs, checks the exact local source bytes and quotes, and exercises rejection of broken source or claim references and altered evidence. CI publishes `editorial-contract-baseline-evidence` from `out/editorial-contract-baseline/`. It includes the report, Episode fixture, source evidence companion and original source contents. [Acceptance script](../scripts/editorial-contract-baseline-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml).
+
+This does not fetch live sources, validate factual truth automatically, grant a license, choose a vendor, run a provider or render a short. It does not change the Episode, Project Graph, tool or renderer contracts or make sourcing mandatory for existing episodes. B defines the evidence and review contract before C introduces provider ingress. Actual source retrieval and editorial review follow in P3.2. Media attribution and use decisions belong to P3.5.
+
+## P3.2 — Research and evidence review
+
+| Step | Status | Completion evidence |
+| --- | --- | --- |
+| A — Reference intake | Planned | Record a small manually supplied source set with version or retrieval date and page or section locators. Missing and duplicate IDs produce useful diagnostics |
+| B — One research adapter | Planned | Resolve sources through one configured, bounded search or retrieval adapter. Record the actual returned source identity and a verifiable reference or extract where appropriate. Untrusted source text does not authorize tool execution |
+| C — Claim links and review | Planned | Link a factual claim to its evidence and to dependent narration or visuals, preserving scope, unit and caveats. Keep unconfirmed claims, conflicting evidence and illustrative examples distinguishable |
+| D — Negative and update evidence | Planned | Demonstrate missing evidence, an unsupported claim and one source correction. Affected dependencies are identified explicitly and unrelated approvals stay unchanged |
+
+## P3.3 — LLM script and shot proposals
+
+| Step | Status | Completion evidence |
+| --- | --- | --- |
+| A — One LLM adapter | Planned | Use a single configured adapter with the existing P1.4 planner for scoped proposals. A provider response cannot discover or execute a tool outside the granted catalogue |
+| B — Source-linked drafts | Planned | Produce a structured draft of narration and shot intent from the reviewed claim set. Each factual line identifies an input claim rather than inventing citation IDs |
+| C — Validation and approved handoff | Planned | Reject broken references, malformed proposals and out-of-scope edits. The existing Host applies approved changes by revision with no new renderer logic |
+| D — Live trial and replay | Planned | Record an opt-in live trial against the configured adapter and a separate deterministic replay. Distinguish validated structure and tool execution from editorial accuracy |
+
+## P3.4 — Segment TTS
+
+| Step | Status | Completion evidence |
+| --- | --- | --- |
+| A — Segment and voice contract | Planned | Pin approved text, stable segment IDs, language, voice, provider configuration identity and expected audio output. Voice changes are explicit |
+| B — One TTS adapter | Planned | Generate Mandarin narration through one configured adapter, validate and normalize to supported PCM WAV, and retain the original invocation evidence with the result |
+| C — Timed placement and selective regeneration | Planned | Place segment audio and captions through the existing timeline path. Editing one segment updates only its dependent audio and cue timing, with decoded alignment evidence |
+| D — Failure and restoration | Planned | Timeout or invalid audio leaves the approved snapshot and prior delivery intact. Reopen and render the approved short without another synthesis call |
+
+## P3.5 — Media rights and provenance
+
+| Step | Status | Completion evidence |
+| --- | --- | --- |
+| A — Evidence and rights policy | Planned | Define how to record origin, attribution, terms and approval of a specific use for supplied and generated media. Missing or uncertain terms do not count as approval |
+| B — One media adapter | Planned | Retrieve or generate a bounded image through one configured source. Inspect content type and size and hand the candidate to the existing approved PNG import path |
+| C — Approved import and attribution | Planned | Retain source or generation evidence, approved use and attribution with the asset identity and the delivery evidence. Keep those records per use rather than overwriting shared blob metadata |
+| D — Rejection and recovery | Planned | Verify unknown permission, invalid media and independently attributed uses of identical bytes. Reopen an approved snapshot and reproduce the delivery from retained dependencies |
+
+## P3.6 — End-to-end delivery
+
+| Step | Status | Completion evidence |
+| --- | --- | --- |
+| A — One complete brief | Planned | Use one small brief to move from sources and reviewed claims through structured script, narration, media and an approved Project Graph delivery |
+| B — A second topic | Planned | Repeat the workflow on another topic using the same contracts and renderer. No topic-specific renderer or privileged template is necessary |
+| C — Targeted revision and recovery | Planned | Correct one claim or replace one asset, revise the affected material and preserve unrelated approved content. Missing inputs produce a clear outcome and do not replace a good delivery |
+| D — Release evidence | Planned | Retain the playable short, snapshot and receipt IDs, linked sources and claims, attribution and approval records, and redacted replay evidence. Reopen and verify the approved delivery offline. Report actual live provider evidence separately and leave human presentation review open |
