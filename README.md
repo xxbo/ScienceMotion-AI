@@ -191,6 +191,8 @@ Creative Host can opt into `SvgFfmpegProjectGraphRenderer` for a single shot of 
 
 `npm run accept:p3-1-b` verifies a versioned, opt-in evidence companion against an unchanged Episode and its source bytes. It checks exact quotes or scalar JSON locators, distinguishes factual claims from illustrations, and verifies explicit review records against claim and evidence changes. CI publishes `editorial-evidence-contract-evidence`. Validation does not approve claims or fetch sources. [P3.1-B source and claim evidence](docs/P3-PLAN.md#b--source-and-claim-evidence).
 
+`npm run accept:p3-1-c` checks a trusted, version-pinned provider adapter with offline fixtures. It verifies byte and call limits, timeout and cancellation, suppression of late results, and receipts that contain metadata instead of payloads or raw errors. CI publishes `provider-ingress-evidence`. This step adds no live provider or rendering dependency. [P3.1-C minimum provider ingress](docs/P3-PLAN.md#c--minimum-provider-ingress).
+
 ## Design and documentation
 
 Content generation and rendering remain independent. Creative tools share the canonical Project Graph; renderers interpret approved data without rewriting meaning. Track executable tools, catalogue entries and visually verified outputs separately.

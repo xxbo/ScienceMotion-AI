@@ -329,6 +329,18 @@ jobs:
           path: out/editorial-evidence-contract/
           if-no-files-found: error
 
+      - name: Verify bounded provider ingress
+        id: provider-ingress
+        run: npm run accept:p3-1-c
+
+      - name: Upload provider ingress evidence
+        if: ${{ !cancelled() && (steps.provider-ingress.outcome == 'success' || steps.provider-ingress.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: provider-ingress-evidence
+          path: out/provider-ingress-evidence/
+          if-no-files-found: error
+
       - name: Validate canonical project graph
         run: npm run validate:project
 
