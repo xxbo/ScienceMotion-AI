@@ -1,0 +1,36 @@
+{
+  "fixtureVersion": 1,
+  "baseCommit": "c56739f09a29ab0a6bbef3623e4dc55c58e17fdc",
+  "sources": [
+    {
+      "sourceId": "source-cache-storyboard",
+      "repositoryPath": "docs/episodes/cpu-cache/storyboard.md",
+      "sha256": "f1d837b292ef668895fd6568c23039860978c39be01f5f45af882ca44b6c1f7f",
+      "byteLength": 1358,
+      "excerpts": [
+        {
+          "id": "excerpt-cache-routes",
+          "claimId": "claim-cache-routes",
+          "startLine": 10,
+          "endLine": 11,
+          "text": "| 00:26–00:36 | Cache hit | Request finds data in cache and returns | A hit takes the shorter cache path |\n| 00:36–00:46 | Cache miss | Lookup proceeds through levels toward DRAM | A miss requires searching a lower level, potentially main memory |"
+        }
+      ]
+    },
+    {
+      "sourceId": "source-cache-showcase",
+      "repositoryPath": "docs/showcase/evidence.json",
+      "sha256": "3fc2cc3a239dfcdaec20ed77e077cc1c95cb0c0ef9f3fc88c3feb41a96a1aed6",
+      "byteLength": 4825,
+      "excerpts": [
+        {
+          "id": "excerpt-cache-locality",
+          "claimId": "claim-cache-locality",
+          "startLine": 162,
+          "endLine": 162,
+          "text": "        \"text\": \"缓存有效，靠的是局部性：刚用过的数据可能再用，相邻的数据也常被连续访问。\","
+        }
+      ]
+    }
+  ]
+}

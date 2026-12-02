@@ -187,6 +187,8 @@ Creative Host can opt into `SvgFfmpegProjectGraphRenderer` for a single shot of 
 
 `npm run accept:p2-6-e` verifies that a missing retained soundtrack produces a typed failure without publishing an export. After restoring the original bytes and reopening the isolated workspace, an explicitly restored snapshot delivers the same decoded picture and stereo audio. CI publishes `complete-short-recovery-evidence`. This closes P2 engineering. Human presentation review remains separate. [P2.6-E failure and recovery](docs/P2-PLAN.md#e--failure-and-recovery) · [Human acceptance](docs/PLAN.md#final-human-acceptance-workstream).
 
+`npm run accept:p3-1-a` verifies an offline CPU-cache editorial baseline using the existing Episode contract. It traces two source-backed claims to narration and visuals, and checks that a separate illustrative claim is not presented as a factual result. It does not call providers or change production schemas. CI publishes `editorial-contract-baseline-evidence`. [P3.1-A contract inventory and offline fixture](docs/P3-PLAN.md#a--contract-inventory-and-offline-fixture).
+
 ## Design and documentation
 
 Content generation and rendering remain independent. Creative tools share the canonical Project Graph; renderers interpret approved data without rewriting meaning. Track executable tools, catalogue entries and visually verified outputs separately.
