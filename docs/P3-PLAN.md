@@ -95,8 +95,8 @@ The acceptance checks legacy compatibility and verifies that previously approved
 | Step | Status | Completion evidence |
 | --- | --- | --- |
 | A — Reference intake | Implemented | Validate a standalone, manually supplied source list with version or retrieval date and page or section hints. Diagnose missing, blank and duplicate source IDs with paths |
-| B — One research adapter | Next | Resolve sources through one configured, bounded search or retrieval adapter. Record the actual returned source identity and a verifiable reference or extract where appropriate. Untrusted source text does not authorize tool execution |
-| C — Claim links and review | Planned | Link a factual claim to its evidence and to dependent narration or visuals, preserving scope, unit and caveats. Keep unconfirmed claims, conflicting evidence and illustrative examples distinguishable |
+| B — One research adapter | Implemented | Retrieve one allowlisted public GitHub Markdown source at a pinned commit and path, verify the blob identity and capture an exact section excerpt without granting it any authority |
+| C — Claim links and review | Next | Link a factual claim to its evidence and to dependent narration or visuals, preserving scope, unit and caveats. Keep unconfirmed claims, conflicting evidence and illustrative examples distinguishable |
 | D — Negative and update evidence | Planned | Demonstrate missing evidence, an unsupported claim and one source correction. Affected dependencies are identified explicitly and unrelated approvals stay unchanged |
 
 ### A — Reference intake
@@ -110,7 +110,21 @@ npm run validate:reference-intake -- scripts/fixtures/p3-2-a/reference-intake.js
 npm run accept:p3-2-a
 ```
 
-CI runs the offline acceptance after provider replay and uploads `out/reference-intake-evidence/evidence.json` as `reference-intake-evidence`. Intake does not create claims, approve sources or alter the Episode or Project Graph schemas, editor actions or renderers. P3.2-B handles the next step, one bounded research adapter. [Contract types](../src/contracts/reference-intake.ts) · [Schema](../schemas/reference-intake.schema.json) · [Validator](../src/platform/reference-intake.ts) · [Command](../scripts/validate-reference-intake.ts) · [Intake fixture](../scripts/fixtures/p3-2-a/reference-intake.json) · [Acceptance script](../scripts/reference-intake-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml).
+CI runs the offline acceptance after provider replay and uploads `out/reference-intake-evidence/evidence.json` as `reference-intake-evidence`. Intake does not create claims, approve sources or alter the Episode or Project Graph schemas, editor actions or renderers. [Contract types](../src/contracts/reference-intake.ts) · [Schema](../schemas/reference-intake.schema.json) · [Validator](../src/platform/reference-intake.ts) · [Command](../scripts/validate-reference-intake.ts) · [Intake fixture](../scripts/fixtures/p3-2-a/reference-intake.json) · [Acceptance script](../scripts/reference-intake-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml).
+
+### B — One research adapter
+
+`createGitHubResearch(config, intake, fetcher?)` configures retrieval from the public GitHub Contents API for one fixed repository. The trusted caller supplies `owner`, `repository`, and `bindings` whose `{ sourceId, reference, commit, path }` entries authorize exact sources. The `reference` is compared verbatim without parsing it. An intake `version`, when present, must equal the pinned commit. A date-only intake still requires an explicit configured commit. The adapter builds its own HTTPS API request. It never follows a URL supplied by the intake or returned by GitHub, and it does not use credentials. Real network access occurs only when a caller explicitly configures and invokes retrieval using the default transport. There is no production Host wiring.
+
+`retrieve(sourceId, locatorIndex, { signal }?)` selects a zero-based intake locator and resolves an exact ATX Markdown section heading in the pinned UTF-8 file. Provider ingress applies its existing deadline, request and result byte budgets, attempt and concurrency controls, and cancellation. The `limits` configuration also bounds the HTTP response, source and excerpt bytes. Missing sources or locators, missing or ambiguous headings, unsupported page hints and extracts beyond the limit have typed non-resolution results. Transport and provider-boundary failures retain an ingress receipt without a source capture.
+
+A resolved capture includes the returned Git blob identity, the full source's SHA-256 and byte length, an immutable commit permalink, the exact excerpt with inclusive line numbers and a redacted provider receipt. The adapter checks that the returned bytes match the Git blob ID. The commit-to-path lookup relies on GitHub's API response rather than a separate Git tree proof. The excerpt is untrusted data. It does not establish factual truth, grant approval, authorize tools or change an Episode, Project Graph or render.
+
+```sh
+npm run accept:p3-2-b
+```
+
+Acceptance uses an offline deterministic HTTP test double with byte-exact CPU-cache fixture files from a pinned repository revision and a synthetic source containing instruction-like text. CI runs it after reference intake and uploads `out/github-research-evidence/evidence.json` as `github-research-evidence`. P3.2-C builds the claim links and editorial review that source capture alone does not provide. [Research contract](../src/contracts/github-research.ts) · [Research adapter](../src/platform/github-research.ts) · [Acceptance script](../scripts/github-research-acceptance.ts) · [Fixtures](../scripts/fixtures/p3-2-b/) · [CI workflow](../.github/workflows/video-engine.yml).
 
 ## P3.3 — LLM script and shot proposals
 

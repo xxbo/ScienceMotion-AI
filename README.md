@@ -197,6 +197,8 @@ Creative Host can opt into `SvgFfmpegProjectGraphRenderer` for a single shot of 
 
 `npm run validate:reference-intake -- path/to/references.json` checks a standalone, manually supplied source list and reports invalid or duplicate IDs with their JSON paths. References and page or section hints are not verified citations. The validator does not open or fetch referenced sources, create claims or approve material. `npm run accept:p3-2-a` exercises the intake offline. CI publishes `reference-intake-evidence`. [P3.2-A reference intake](docs/P3-PLAN.md#a--reference-intake).
 
+`npm run accept:p3-2-b` exercises one bounded public GitHub retrieval adapter with a deterministic HTTP test double. It checks a commit-pinned Markdown source and captures its verified blob identity, immutable permalink and exact section excerpt. CI publishes `github-research-evidence`. This is source capture, not verification of a claim or approval to use the source. [P3.2-B one research adapter](docs/P3-PLAN.md#b--one-research-adapter).
+
 ## Design and documentation
 
 Content generation and rendering remain independent. Creative tools share the canonical Project Graph; renderers interpret approved data without rewriting meaning. Track executable tools, catalogue entries and visually verified outputs separately.

@@ -115,6 +115,7 @@ P1.1's engineering gates have evidence; full visual closure is deferred to the f
 | 20c — implemented | P3.1-C minimum provider ingress | Pin one trusted adapter, enforce request, result and call limits, suppress late results and verify metadata-only receipts with offline adapters |
 | 20d — implemented | P3.1-D compatibility and failure replay | Verify stored receipts and separately retained result bytes offline, preserve prior approvals across unsuccessful outcomes, and keep existing Episode and Project Graph paths working |
 | 21a — implemented | P3.2-A manual reference intake | Validate an opt-in source list with version or retrieval date and page or section hints. Diagnose missing, blank and duplicate IDs without fetching or approving sources |
+| 21b — implemented | P3.2-B bounded GitHub research retrieval | Resolve an allowlisted public GitHub source pinned to a commit and path, verify the returned blob and record an exact Markdown section excerpt with offline acceptance evidence |
 | Final acceptance workstream — deferred | Consolidated human effect review | Review both P1.1 fixtures and representative later outputs, record defects/fixes and final reviewed main evidence |
 
 Land each verified increment independently. I2 is a bounded measurement feature, not a new Studio UI or a general autonomous video critic. Additional infrastructure needs an acceptance case that depends on it.
@@ -191,7 +192,7 @@ Project/plugin operation remains trusted and single-writer. The [P1.2 first slic
 | P1.4 | A–C deliver proposal preflight, bounded execution and inspection-driven repair. D–E cover delivery checks and end-to-end acceptance. [P1.4 plan](P1.4-PLAN.md) |
 | P1.5 | A–D implemented, with cross-plugin composition, paired engine measurements and shared snapshot delivery and recovery. [P1.5 plan](P1.5-PLAN.md) |
 | P2 | Engineering complete across motion, Three.js and cinematography, simulation and Manim, multi-engine editing, Blender and audio delivery. Human presentation review remains in final acceptance. [P2 plan](P2-PLAN.md) |
-| P3 | P3.1-A through D and P3.2-A implemented. The offline provider foundation and manual reference intake are in place. P3.2-B takes up one bounded research adapter. Live integrations have not landed. [P3 plan](P3-PLAN.md) |
+| P3 | P3.1-A through D and P3.2-A through B implemented. Manual intake and one opt-in, bounded public GitHub retrieval adapter are in place. P3.2-C takes up claim links and editorial review. LLM, TTS, and media adapters remain planned. [P3 plan](P3-PLAN.md) |
 | P4 | Remote workers/storage, resumable/batch exports, metrics and optional Studio UI |
 
 Defer marketplace/distribution/signatures, automatic dependency solving, multi-plugin upgrade transactions, distributed storage/idempotency and elaborate GC scheduling until a demonstrated workflow needs them.
