@@ -355,6 +355,18 @@ jobs:
           path: out/provider-replay-evidence/
           if-no-files-found: error
 
+      - name: Verify manual reference intake
+        id: reference-intake
+        run: npm run accept:p3-2-a
+
+      - name: Upload reference intake evidence
+        if: ${{ !cancelled() && (steps.reference-intake.outcome == 'success' || steps.reference-intake.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: reference-intake-evidence
+          path: out/reference-intake-evidence/evidence.json
+          if-no-files-found: error
+
       - name: Validate canonical project graph
         run: npm run validate:project
 

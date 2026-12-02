@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0.0",
+  "sources": [
+    {
+      "id": "cache-storyboard",
+      "title": "CPU Cache — Storyboard",
+      "reference": "https://github.com/xxbo/ScienceMotion-AI/blob/c56739f09a29ab0a6bbef3623e4dc55c58e17fdc/docs/episodes/cpu-cache/storyboard.md",
+      "version": "c56739f09a29ab0a6bbef3623e4dc55c58e17fdc",
+      "locators": [
+        { "kind": "section", "section": "Production notes" }
+      ]
+    },
+    {
+      "id": "cache-showcase-notes",
+      "title": "CPU 为什么需要缓存？样片说明",
+      "reference": "https://github.com/xxbo/ScienceMotion-AI/blob/main/docs/showcase/README.md",
+      "retrievedOn": "2026-12-02",
+      "locators": [
+        { "kind": "section", "section": "看什么" },
+        { "kind": "section", "section": "检查证据" }
+      ]
+    },
+    {
+      "id": "synthetic-workshop-booklet",
+      "title": "Synthetic fixture — Cache Workshop Booklet",
+      "reference": "Synthetic bibliography only: Cache Workshop Booklet, practice edition 2",
+      "version": "practice edition 2",
+      "retrievedOn": "2024-02-29",
+      "locators": [
+        { "kind": "page", "page": 7 },
+        { "kind": "page", "page": 9, "endPage": 12 },
+        { "kind": "section", "section": "Worked example fixture" }
+      ]
+    }
+  ]
+}
