@@ -76,6 +76,7 @@
     "accept:p3-1-a": "tsx scripts/editorial-contract-baseline-acceptance.ts",
     "accept:p3-1-b": "tsx scripts/editorial-evidence-acceptance.ts",
     "accept:p3-1-c": "tsx scripts/provider-ingress-acceptance.ts",
+    "accept:p3-1-d": "tsx scripts/provider-replay-acceptance.ts",
     "accept:catalogue-scale": "tsx scripts/catalogue-scale-acceptance.ts",
     "host:stdio": "tsx scripts/creative-host-server.ts",
     "accept:ai-trial": "tsx scripts/ai-trial-acceptance.ts",
@@ -109,5 +110,10 @@
     "tsx": "^4.19.2",
     "@types/node": "^22.0.0",
     "fast-check": "^3.23.2"
+  },
+  "overrides": {
+    "browserslist": {
+      "electron-to-chromium": "1.5.495"
+    }
   }
 }

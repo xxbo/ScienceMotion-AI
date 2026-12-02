@@ -22,7 +22,7 @@ Start with the fixture and existing interfaces. Research establishes what materi
 | A — Contract inventory and offline fixture | Implemented | Map the existing boundaries and verify the source-to-claim-to-narration links of a pinned CPU-cache Episode fixture with no provider |
 | B — Source and claim evidence | Implemented | Validate an opt-in companion with captured source bytes, exact quote or scalar data locators, and explicit, claim-bound review state. Keep factual claims distinct from illustrations |
 | C — Minimum provider ingress | Implemented | Trusted configuration pins one adapter and limits bytes, attempts, live calls and per-call waiting time. Offline adapters verify explicit outcomes and metadata-only receipts, including results returned after cancellation or timeout |
-| D — Compatibility and failure replay | Next | Verify legacy callers still work and replay recorded or fixture responses with no network or credentials. A failed, cancelled or late response does not overwrite an approved result |
+| D — Compatibility and failure replay | Implemented | Verify stored receipts and separately retained result bytes offline. Keep legacy callers and previously approved results intact across failures, cancellation, deadlines and late responses |
 
 ### A — Contract inventory and offline fixture
 
@@ -68,7 +68,7 @@ The offline acceptance checks capture bytes, locator resolution, claim classific
 
 An invocation returns `{ receipt, output? }`. The versioned receipt carries `invocationId`, the pinned `adapter`, `attempted` and a typed `outcome`. When recorded, `request` and `output` identify exact bytes by SHA-256 and byte length rather than storing either body. Output is present only on success. Invalid configuration fails before dispatch. Typed invocation outcomes distinguish rejected calls, provider and response failures, cancellation and deadline expiry. Raw adapter errors, configuration and credentials are not part of the receipt. A hash is an identity, not encryption or a promise of anonymity.
 
-A deadline or cancellation ends ingress waiting and signals cancellation to the adapter. Late results do not become successful output. If the adapter does not settle promptly, its live-call slot stays occupied until its work settles. This does not guarantee that external work or charges can be stopped. Ingress does not publish an artifact, edit a project, authorize a tool or trigger rendering. Durable replay and preservation of already approved results are the next increment.
+A deadline or cancellation ends ingress waiting and signals cancellation to the adapter. Late results do not become successful output. If the adapter does not settle promptly, its live-call slot stays occupied until its work settles. This does not guarantee that external work or charges can be stopped. Ingress does not publish an artifact, edit a project, authorize a tool or trigger rendering. D verifies local replay and preservation of already approved results.
 
 ```sh
 npm run accept:p3-1-c
@@ -76,11 +76,25 @@ npm run accept:p3-1-c
 
 CI runs with in-process offline adapters and publishes `provider-ingress-evidence` from `out/provider-ingress-evidence/`. Inspect `evidence.json` and `receipts.json` for configuration, limits, failure and late-result cases. The artifact contains no raw payloads or credentials. [Contract types](../src/contracts/provider-ingress.ts) · [Receipt schema](../schemas/provider-ingress-receipt.schema.json) · [Ingress](../src/platform/provider-ingress.ts) · [Acceptance script](../scripts/provider-ingress-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml).
 
+### D — Compatibility and failure replay
+
+`replayProviderInvocation()` is a pure offline check of a stored P3.1-C receipt and caller-supplied bytes. It validates the strict receipt contract and matches the expected adapter ID and version. The exact request bytes must match the receipt's SHA-256 and byte length. A receipt without a request fingerprint, such as one for a pre-cancelled call, is rejected with `PROVIDER_REPLAY_REQUEST_UNVERIFIABLE`. Replaying a recorded success also requires separately retained output bytes matching both fields of its output fingerprint. The receipt itself carries no request or response body.
+
+A result with `status: "replayed"` means the supplied evidence matches the stored record. The original provider outcome remains in `receipt.outcome`. A recorded failure, cancellation or timeout can match, but no output may be supplied for it or returned by replay.
+
+Replay does not dispatch an adapter, use credentials, approve results, publish artifacts or overwrite existing content. A fingerprint match binds exact bytes to the receipt. It does not authenticate the provider or authorize use of the result. The caller must establish trust in the recording's provenance separately. The Episode and Project Graph contracts, writers and renderers remain unchanged.
+
+```sh
+npm run accept:p3-1-d
+```
+
+The acceptance checks legacy compatibility and verifies that previously approved content survives failures, cancellation, timeouts and late responses. CI runs it immediately after C and publishes `provider-replay-evidence` from `out/provider-replay-evidence/`. This closes the offline provider foundation. P3.2-A takes up reference intake. Live integrations remain planned. [Replay contract](../src/contracts/provider-replay.ts) · [Replay function](../src/platform/provider-replay.ts) · [Receipt schema](../schemas/provider-ingress-receipt.schema.json) · [Acceptance script](../scripts/provider-replay-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml).
+
 ## P3.2 — Research and evidence review
 
 | Step | Status | Completion evidence |
 | --- | --- | --- |
-| A — Reference intake | Planned | Record a small manually supplied source set with version or retrieval date and page or section locators. Missing and duplicate IDs produce useful diagnostics |
+| A — Reference intake | Next | Record a small manually supplied source set with version or retrieval date and page or section locators. Missing and duplicate IDs produce useful diagnostics |
 | B — One research adapter | Planned | Resolve sources through one configured, bounded search or retrieval adapter. Record the actual returned source identity and a verifiable reference or extract where appropriate. Untrusted source text does not authorize tool execution |
 | C — Claim links and review | Planned | Link a factual claim to its evidence and to dependent narration or visuals, preserving scope, unit and caveats. Keep unconfirmed claims, conflicting evidence and illustrative examples distinguishable |
 | D — Negative and update evidence | Planned | Demonstrate missing evidence, an unsupported claim and one source correction. Affected dependencies are identified explicitly and unrelated approvals stay unchanged |

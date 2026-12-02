@@ -343,6 +343,18 @@ jobs:
           path: out/provider-ingress-evidence/
           if-no-files-found: error
 
+      - name: Verify offline provider replay and legacy compatibility
+        id: provider-replay
+        run: npm run accept:p3-1-d
+
+      - name: Upload provider replay evidence
+        if: ${{ !cancelled() && (steps.provider-replay.outcome == 'success' || steps.provider-replay.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: provider-replay-evidence
+          path: out/provider-replay-evidence/
+          if-no-files-found: error
+
       - name: Validate canonical project graph
         run: npm run validate:project
 
