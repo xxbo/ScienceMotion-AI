@@ -1,0 +1,63 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://xxbo.github.io/ScienceMotion-AI/schemas/reference-intake.schema.json",
+  "title": "ScienceMotion Reference Intake",
+  "description": "Manually supplied bibliographic references and locators. Does not fetch sources or verify evidence.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "sources"],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/source" }
+    }
+  },
+  "definitions": {
+    "nonblank": { "type": "string", "pattern": "[^\\s\\u0085]" },
+    "pageNumber": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "reference", "locators"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[^\\s\\u0085]+(?![\\s\\S])" },
+        "title": { "$ref": "#/definitions/nonblank" },
+        "reference": { "$ref": "#/definitions/nonblank" },
+        "version": { "$ref": "#/definitions/nonblank" },
+        "retrievedOn": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\\s\\S])" },
+        "locators": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/locator" }
+        }
+      },
+      "anyOf": [
+        { "required": ["version"], "properties": { "version": {} } },
+        { "required": ["retrievedOn"], "properties": { "retrievedOn": {} } }
+      ]
+    },
+    "locator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["page", "section"] },
+        "page": { "$ref": "#/definitions/pageNumber" },
+        "endPage": { "$ref": "#/definitions/pageNumber" },
+        "section": { "$ref": "#/definitions/nonblank" }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["kind"], "properties": { "kind": { "const": "page" } } },
+          "then": { "required": ["page"], "properties": { "page": {}, "section": false } }
+        },
+        {
+          "if": { "required": ["kind"], "properties": { "kind": { "const": "section" } } },
+          "then": { "required": ["section"], "properties": { "section": {}, "page": false, "endPage": false } }
+        }
+      ]
+    }
+  }
+}

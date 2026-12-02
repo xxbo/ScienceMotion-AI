@@ -88,16 +88,29 @@ Replay does not dispatch an adapter, use credentials, approve results, publish a
 npm run accept:p3-1-d
 ```
 
-The acceptance checks legacy compatibility and verifies that previously approved content survives failures, cancellation, timeouts and late responses. CI runs it immediately after C and publishes `provider-replay-evidence` from `out/provider-replay-evidence/`. This closes the offline provider foundation. P3.2-A takes up reference intake. Live integrations remain planned. [Replay contract](../src/contracts/provider-replay.ts) · [Replay function](../src/platform/provider-replay.ts) · [Receipt schema](../schemas/provider-ingress-receipt.schema.json) · [Acceptance script](../scripts/provider-replay-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml).
+The acceptance checks legacy compatibility and verifies that previously approved content survives failures, cancellation, timeouts and late responses. CI runs it immediately after C and publishes `provider-replay-evidence` from `out/provider-replay-evidence/`. This closes the offline provider foundation. [Replay contract](../src/contracts/provider-replay.ts) · [Replay function](../src/platform/provider-replay.ts) · [Receipt schema](../schemas/provider-ingress-receipt.schema.json) · [Acceptance script](../scripts/provider-replay-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml).
 
 ## P3.2 — Research and evidence review
 
 | Step | Status | Completion evidence |
 | --- | --- | --- |
-| A — Reference intake | Next | Record a small manually supplied source set with version or retrieval date and page or section locators. Missing and duplicate IDs produce useful diagnostics |
-| B — One research adapter | Planned | Resolve sources through one configured, bounded search or retrieval adapter. Record the actual returned source identity and a verifiable reference or extract where appropriate. Untrusted source text does not authorize tool execution |
+| A — Reference intake | Implemented | Validate a standalone, manually supplied source list with version or retrieval date and page or section hints. Diagnose missing, blank and duplicate source IDs with paths |
+| B — One research adapter | Next | Resolve sources through one configured, bounded search or retrieval adapter. Record the actual returned source identity and a verifiable reference or extract where appropriate. Untrusted source text does not authorize tool execution |
 | C — Claim links and review | Planned | Link a factual claim to its evidence and to dependent narration or visuals, preserving scope, unit and caveats. Keep unconfirmed claims, conflicting evidence and illustrative examples distinguishable |
 | D — Negative and update evidence | Planned | Demonstrate missing evidence, an unsupported claim and one source correction. Affected dependencies are identified explicitly and unrelated approvals stay unchanged |
+
+### A — Reference intake
+
+Manual intake is an opt-in JSON file with `schemaVersion: "1.0.0"` and `sources`. Each source supplies an `id`, `title`, `reference` and `locators`. It must also carry a `version` or `retrievedOn` (a valid `YYYY-MM-DD` calendar date). Both can be recorded. `reference` is an inert URL, DOI or bibliographic label. The validator reads the intake file only and does not open or fetch anything named by a reference.
+
+A page hint uses `{ "kind": "page", "page": 12, "endPage": 14 }`. Page numbers are positive integers, and `endPage` is optional and inclusive, with a value no smaller than `page`. A section hint uses `{ "kind": "section", "section": "3.2 Cache replacement" }`. These are user-supplied navigation hints, not verified citations or evidence of a claim. Missing and blank IDs report their field path. Duplicate IDs are compared exactly and report the first occurrence as well as the duplicate path.
+
+```sh
+npm run validate:reference-intake -- scripts/fixtures/p3-2-a/reference-intake.json
+npm run accept:p3-2-a
+```
+
+CI runs the offline acceptance after provider replay and uploads `out/reference-intake-evidence/evidence.json` as `reference-intake-evidence`. Intake does not create claims, approve sources or alter the Episode or Project Graph schemas, editor actions or renderers. P3.2-B handles the next step, one bounded research adapter. [Contract types](../src/contracts/reference-intake.ts) · [Schema](../schemas/reference-intake.schema.json) · [Validator](../src/platform/reference-intake.ts) · [Command](../scripts/validate-reference-intake.ts) · [Intake fixture](../scripts/fixtures/p3-2-a/reference-intake.json) · [Acceptance script](../scripts/reference-intake-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml).
 
 ## P3.3 — LLM script and shot proposals
 

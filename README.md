@@ -195,6 +195,8 @@ Creative Host can opt into `SvgFfmpegProjectGraphRenderer` for a single shot of 
 
 `npm run accept:p3-1-d` verifies local replay of stored provider receipts against a pinned adapter identity and exact request bytes. Replay of a recorded success requires separately retained result bytes. The acceptance verifies that unsuccessful outcomes leave prior approvals intact. CI publishes `provider-replay-evidence`. Replay never dispatches a provider or publishes content. [P3.1-D compatibility and failure replay](docs/P3-PLAN.md#d--compatibility-and-failure-replay).
 
+`npm run validate:reference-intake -- path/to/references.json` checks a standalone, manually supplied source list and reports invalid or duplicate IDs with their JSON paths. References and page or section hints are not verified citations. The validator does not open or fetch referenced sources, create claims or approve material. `npm run accept:p3-2-a` exercises the intake offline. CI publishes `reference-intake-evidence`. [P3.2-A reference intake](docs/P3-PLAN.md#a--reference-intake).
+
 ## Design and documentation
 
 Content generation and rendering remain independent. Creative tools share the canonical Project Graph; renderers interpret approved data without rewriting meaning. Track executable tools, catalogue entries and visually verified outputs separately.
