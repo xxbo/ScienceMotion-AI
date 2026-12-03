@@ -1,0 +1,221 @@
+{
+  "schemaVersion": "1.0.0",
+  "episode": {
+    "id": "p3-2-c-cpu-cache-review",
+    "title": "教学模型的来源与主张审阅样例",
+    "language": "zh-CN",
+    "audience": "科普入门",
+    "durationFrames": 144,
+    "fps": 24,
+    "outputProfile": {
+      "width": 640,
+      "height": 360,
+      "aspectRatio": "16:9"
+    }
+  },
+  "sources": [
+    {
+      "id": "cache-showcase-notes",
+      "title": "CPU 为什么需要缓存？样片说明",
+      "publisher": "ScienceMotion-AI",
+      "url": "https://github.com/xxbo/ScienceMotion-AI/blob/221b5db3fa27f03f05f2016bb2254fc769f5c41c/docs/showcase/README.md",
+      "retrievedAt": "2026-12-03T00:00:00Z"
+    },
+    {
+      "id": "cache-storyboard",
+      "title": "CPU Cache — Storyboard",
+      "publisher": "ScienceMotion-AI",
+      "url": "https://github.com/xxbo/ScienceMotion-AI/blob/221b5db3fa27f03f05f2016bb2254fc769f5c41c/docs/episodes/cpu-cache/storyboard.md",
+      "retrievedAt": "2026-12-03T00:00:00Z"
+    },
+    {
+      "id": "offline-opposing-note",
+      "title": "明确标注为合成的相反估算",
+      "publisher": "Offline acceptance fixture",
+      "url": "https://example.invalid/synthetic-claim-review/opposing-note",
+      "retrievedAt": "2026-12-03T00:00:00Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "claim-model-cost",
+      "statement": "样片说明中的简化模型在缓存命中率 50% 时给出的平均访问成本为 6。",
+      "value": 6,
+      "unit": "归一化访问成本单位",
+      "sourceIds": [
+        "cache-showcase-notes"
+      ],
+      "confidence": "medium",
+      "caveats": [
+        "每次查找成本为 1，未命中额外成本为 10。",
+        "归一化教学数字，不是硬件实测时延。"
+      ]
+    },
+    {
+      "id": "claim-storyboard-scope",
+      "statement": "分镜文档将图示限定为概念说明，不做特定处理器的周期级模拟。",
+      "sourceIds": [
+        "cache-storyboard"
+      ],
+      "confidence": "medium",
+      "caveats": [
+        "这是对本仓库分镜范围的描述。"
+      ]
+    },
+    {
+      "id": "claim-processor-conjecture",
+      "statement": "该简化模型可以给出某一实际处理器的平均访问时延。",
+      "sourceIds": [
+        "cache-showcase-notes",
+        "cache-storyboard"
+      ],
+      "confidence": "low",
+      "caveats": [
+        "未指定处理器或工作负载，也没有实测数据。",
+        "作为待核实的猜想，不可写入成片结论。"
+      ]
+    },
+    {
+      "id": "claim-compare-estimates",
+      "statement": "作为比对练习，暂以相同教学条件下的平均成本为 6 来核对两份材料。",
+      "value": 6,
+      "unit": "归一化访问成本单位",
+      "sourceIds": [
+        "cache-showcase-notes",
+        "offline-opposing-note"
+      ],
+      "confidence": "low",
+      "caveats": [
+        "第二份材料故意给出不同数值，仅用于审阅流程演练。"
+      ]
+    },
+    {
+      "id": "claim-illustrative-access",
+      "statement": "用虚构的 A、B、A 访问顺序示意重复访问。",
+      "sourceIds": [],
+      "confidence": "illustrative",
+      "caveats": [
+        "示意，不是硬件实测。"
+      ]
+    }
+  ],
+  "narration": [
+    {
+      "id": "narration-model",
+      "claimIds": [
+        "claim-model-cost",
+        "claim-storyboard-scope"
+      ],
+      "text": "本样片的简化模型在五成命中率下给出六个成本单位。图示是概念说明。",
+      "timing": {
+        "startFrame": 0,
+        "endFrame": 48
+      }
+    },
+    {
+      "id": "narration-uncertainty",
+      "claimIds": [
+        "claim-processor-conjecture",
+        "claim-compare-estimates"
+      ],
+      "text": "实际处理器结果未得到证实。演练中两份材料的数字也不同。",
+      "timing": {
+        "startFrame": 48,
+        "endFrame": 96
+      }
+    },
+    {
+      "id": "narration-illustration",
+      "claimIds": [
+        "claim-illustrative-access"
+      ],
+      "text": "按 A、B、A 的顺序画出访问。示意，不是硬件实测。",
+      "timing": {
+        "startFrame": 96,
+        "endFrame": 144
+      }
+    }
+  ],
+  "shots": [
+    {
+      "id": "shot-assumptions",
+      "sceneType": "cache-review-fixture",
+      "durationFrames": 24,
+      "narrationIds": [
+        "narration-model"
+      ],
+      "sceneIntent": {
+        "summary": "列出教学模型假设。"
+      },
+      "transition": "cut"
+    },
+    {
+      "id": "shot-normalized-cost",
+      "sceneType": "cache-review-fixture",
+      "durationFrames": 24,
+      "narrationIds": [
+        "narration-model"
+      ],
+      "sceneIntent": {
+        "summary": "显示中间计算与归一化成本。"
+      },
+      "transition": "cut"
+    },
+    {
+      "id": "shot-review-notes",
+      "sceneType": "cache-review-fixture",
+      "durationFrames": 48,
+      "narrationIds": [
+        "narration-uncertainty"
+      ],
+      "sceneIntent": {
+        "summary": "并列标明待核实与审阅练习中的冲突。"
+      },
+      "transition": "cut"
+    },
+    {
+      "id": "shot-illustration",
+      "sceneType": "cache-review-fixture",
+      "durationFrames": 48,
+      "narrationIds": [
+        "narration-illustration"
+      ],
+      "sceneIntent": {
+        "summary": "以示意标签标记虚构访问。"
+      },
+      "transition": "cut"
+    }
+  ],
+  "assets": [],
+  "audioCues": [],
+  "captions": [
+    {
+      "id": "caption-assumptions",
+      "narrationId": "narration-model",
+      "startFrame": 0,
+      "endFrame": 24,
+      "text": "简化模型，命中率 50%。"
+    },
+    {
+      "id": "caption-normalized-cost",
+      "narrationId": "narration-model",
+      "startFrame": 24,
+      "endFrame": 48,
+      "text": "平均成本为 6 个归一化单位。"
+    },
+    {
+      "id": "caption-review-notes",
+      "narrationId": "narration-uncertainty",
+      "startFrame": 48,
+      "endFrame": 96,
+      "text": "硬件结果未证实，演练材料有冲突。"
+    },
+    {
+      "id": "caption-illustration",
+      "narrationId": "narration-illustration",
+      "startFrame": 96,
+      "endFrame": 144,
+      "text": "示意，不是硬件实测。"
+    }
+  ]
+}
