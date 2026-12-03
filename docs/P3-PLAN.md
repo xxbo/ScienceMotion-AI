@@ -1,6 +1,6 @@
 # P3 — Research, providers and provenance
 
-Last updated 2026-12-02
+Last updated 2026-12-03
 
 P3 adds the upstream path from a research brief to an approved, source-linked short. P2 already covers rendering, timed narration, mixing, delivery and restoration. Reuse those paths and keep the Project Graph as the only editable rendering model. Provider outputs are proposals or input artifacts, not authority to edit a project. Renderers still consume approved snapshots and retained bytes without calling a research, language, voice or media service. [Later roadmap](PLAN.md#later-roadmap) · [Platform boundaries](PLATFORM_VISION.md#non-negotiable-boundaries) · [P2 delivery](P2-PLAN.md#p26--audio-and-final-delivery).
 
@@ -96,8 +96,8 @@ The acceptance checks legacy compatibility and verifies that previously approved
 | --- | --- | --- |
 | A — Reference intake | Implemented | Validate a standalone, manually supplied source list with version or retrieval date and page or section hints. Diagnose missing, blank and duplicate source IDs with paths |
 | B — One research adapter | Implemented | Retrieve one allowlisted public GitHub Markdown source at a pinned commit and path, verify the blob identity and capture an exact section excerpt without granting it any authority |
-| C — Claim links and review | Next | Link a factual claim to its evidence and to dependent narration or visuals, preserving scope, unit and caveats. Keep unconfirmed claims, conflicting evidence and illustrative examples distinguishable |
-| D — Negative and update evidence | Planned | Demonstrate missing evidence, an unsupported claim and one source correction. Affected dependencies are identified explicitly and unrelated approvals stay unchanged |
+| C — Claim links and review | Implemented | Validate scoped citation assessments and recorded decisions separately. Trace claim dependencies through existing narration, shot and caption links without changing the claim's meaning |
+| D — Negative and update evidence | Next | Demonstrate missing evidence, an unsupported claim and one source correction. Affected dependencies are identified explicitly and unrelated approvals stay unchanged |
 
 ### A — Reference intake
 
@@ -124,7 +124,21 @@ A resolved capture includes the returned Git blob identity, the full source's SH
 npm run accept:p3-2-b
 ```
 
-Acceptance uses an offline deterministic HTTP test double with byte-exact CPU-cache fixture files from a pinned repository revision and a synthetic source containing instruction-like text. CI runs it after reference intake and uploads `out/github-research-evidence/evidence.json` as `github-research-evidence`. P3.2-C builds the claim links and editorial review that source capture alone does not provide. [Research contract](../src/contracts/github-research.ts) · [Research adapter](../src/platform/github-research.ts) · [Acceptance script](../scripts/github-research-acceptance.ts) · [Fixtures](../scripts/fixtures/p3-2-b/) · [CI workflow](../.github/workflows/video-engine.yml).
+Acceptance uses an offline deterministic HTTP test double with byte-exact CPU-cache fixture files from a pinned repository revision and a synthetic source containing instruction-like text. CI runs it after reference intake and uploads `out/github-research-evidence/evidence.json` as `github-research-evidence`. [Research contract](../src/contracts/github-research.ts) · [Research adapter](../src/platform/github-research.ts) · [Acceptance script](../scripts/github-research-acceptance.ts) · [Fixtures](../scripts/fixtures/p3-2-b/) · [CI workflow](../.github/workflows/video-engine.yml).
+
+### C — Claim links and review
+
+`verifyClaimReview(episode, evidence, sourceBytes, review)` verifies an opt-in `1.0.0` package tied to the Episode ID and content hash. It checks existing P3.1-B source captures and citation locators against the supplied bytes. Each factual review entry adds an author-supplied scope and one `supports`, `contradicts` or `context` assessment for each citation already linked to the claim. It neither introduces new links to captured evidence nor infers support from a quote.
+
+Evidence state (`supported`, `unconfirmed`, `conflicting` or `illustrative`) is separate from the recorded editorial decision (`pending`, `approved` or `rejected`). A factual approval needs supporting assessments for all declared sources and no contradiction. Illustrations retain their disclosure and have no factual citations. The result preserves the statement, confidence, caveats, value and unit unchanged. It follows Episode links from the claim to narration and from narration to dependent shots and captions, rather than inferring dependencies from their text or timing.
+
+The decision fingerprint binds the scoped claim, its own verified evidence and the supplied assessments. A match neither authenticates the author or reviewer nor grants approval to edit downstream material. The verifier does not judge scientific truth or change an existing decision, schema, project or render. It makes no live calls.
+
+```sh
+npm run accept:p3-2-c
+```
+
+The offline acceptance combines an existing-format CPU-cache teaching Episode, previously pinned source bytes and a synthetic competing estimate. CI runs it after GitHub retrieval and uploads `out/claim-review-evidence/evidence.json` as `claim-review-evidence`. P3.2-D takes up negative cases and source corrections. [Claim review contract](../src/contracts/claim-review.ts) · [Schema](../schemas/claim-review.schema.json) · [Verifier](../src/platform/claim-review.ts) · [Acceptance script](../scripts/claim-review-acceptance.ts) · [Fixtures](../scripts/fixtures/p3-2-c/) · [CI workflow](../.github/workflows/video-engine.yml).
 
 ## P3.3 — LLM script and shot proposals
 

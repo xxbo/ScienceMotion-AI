@@ -199,6 +199,8 @@ Creative Host can opt into `SvgFfmpegProjectGraphRenderer` for a single shot of 
 
 `npm run accept:p3-2-b` exercises one bounded public GitHub retrieval adapter with a deterministic HTTP test double. It checks a commit-pinned Markdown source and captures its verified blob identity, immutable permalink and exact section excerpt. CI publishes `github-research-evidence`. This is source capture, not verification of a claim or approval to use the source. [P3.2-B one research adapter](docs/P3-PLAN.md#b--one-research-adapter).
 
+`npm run accept:p3-2-c` checks an opt-in claim review against verified source captures and citations. It reports evidence coverage separately from recorded editorial decisions and traces the claim through existing narration, shot and caption links. CI publishes `claim-review-evidence`. The verifier does not decide scientific truth or authorize a project edit. [P3.2-C claim links and review](docs/P3-PLAN.md#c--claim-links-and-review).
+
 ## Design and documentation
 
 Content generation and rendering remain independent. Creative tools share the canonical Project Graph; renderers interpret approved data without rewriting meaning. Track executable tools, catalogue entries and visually verified outputs separately.

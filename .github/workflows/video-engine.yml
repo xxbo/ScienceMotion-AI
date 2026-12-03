@@ -379,6 +379,18 @@ jobs:
           path: out/github-research-evidence/evidence.json
           if-no-files-found: error
 
+      - name: Verify claim evidence links and editorial review
+        id: claim-review
+        run: npm run accept:p3-2-c
+
+      - name: Upload claim review evidence
+        if: ${{ !cancelled() && (steps.claim-review.outcome == 'success' || steps.claim-review.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: claim-review-evidence
+          path: out/claim-review-evidence/evidence.json
+          if-no-files-found: error
+
       - name: Validate canonical project graph
         run: npm run validate:project
 

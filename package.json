@@ -80,6 +80,7 @@
     "accept:p3-1-d": "tsx scripts/provider-replay-acceptance.ts",
     "accept:p3-2-a": "tsx scripts/reference-intake-acceptance.ts",
     "accept:p3-2-b": "tsx scripts/github-research-acceptance.ts",
+    "accept:p3-2-c": "tsx scripts/claim-review-acceptance.ts",
     "accept:catalogue-scale": "tsx scripts/catalogue-scale-acceptance.ts",
     "host:stdio": "tsx scripts/creative-host-server.ts",
     "accept:ai-trial": "tsx scripts/ai-trial-acceptance.ts",

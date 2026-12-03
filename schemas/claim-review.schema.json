@@ -1,0 +1,88 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://xxbo.github.io/ScienceMotion-AI/schemas/claim-review.schema.json",
+  "title": "ScienceMotion Claim Review Package",
+  "description": "Optional companion for claim scope, citation relations and recorded review of an Episode's editorial evidence.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "episode", "claims"],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "episode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "contentHash"],
+      "properties": {
+        "id": { "$ref": "#/definitions/nonBlank" },
+        "contentHash": { "$ref": "#/definitions/hash" }
+      }
+    },
+    "claims": { "type": "array", "items": { "$ref": "#/definitions/claim" } }
+  },
+  "definitions": {
+    "nonBlank": { "type": "string", "pattern": "\\S" },
+    "hash": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+    "citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["citationId", "relation"],
+      "properties": {
+        "citationId": { "$ref": "#/definitions/nonBlank" },
+        "relation": { "enum": ["supports", "contradicts", "context"] }
+      }
+    },
+    "claim": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["claimId", "kind", "scope", "citations", "review"],
+          "properties": {
+            "claimId": { "$ref": "#/definitions/nonBlank" },
+            "kind": { "const": "factual" },
+            "scope": { "$ref": "#/definitions/nonBlank" },
+            "citations": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/citation" } },
+            "review": { "$ref": "#/definitions/review" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["claimId", "kind", "review"],
+          "properties": {
+            "claimId": { "$ref": "#/definitions/nonBlank" },
+            "kind": { "const": "illustrative" },
+            "review": { "$ref": "#/definitions/review" }
+          }
+        }
+      ]
+    },
+    "review": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status"],
+          "properties": {
+            "status": { "const": "pending" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "reviewerId", "reviewedAt", "bindingHash", "note"],
+          "properties": {
+            "status": { "enum": ["approved", "rejected"] },
+            "reviewerId": { "$ref": "#/definitions/nonBlank" },
+            "reviewedAt": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,3})?Z(?![\\s\\S])"
+            },
+            "bindingHash": { "$ref": "#/definitions/hash" },
+            "note": { "$ref": "#/definitions/nonBlank" }
+          }
+        }
+      ]
+    }
+  }
+}
