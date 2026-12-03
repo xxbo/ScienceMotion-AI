@@ -415,6 +415,18 @@ jobs:
           path: out/openai-planner-evidence/evidence.json
           if-no-files-found: error
 
+      - name: Verify source-linked narration and shot drafts offline
+        id: source-linked-draft
+        run: npm run accept:p3-3-b
+
+      - name: Upload source-linked draft evidence
+        if: ${{ !cancelled() && (steps.source-linked-draft.outcome == 'success' || steps.source-linked-draft.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: source-linked-draft-evidence
+          path: out/source-linked-draft-evidence/evidence.json
+          if-no-files-found: error
+
       - name: Validate canonical project graph
         run: npm run validate:project
 

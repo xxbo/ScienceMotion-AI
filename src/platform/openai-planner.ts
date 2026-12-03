@@ -23,7 +23,7 @@ function requireConfig(condition: unknown, message: string): asserts condition {
   if (!condition) throw new OpenAIPlannerConfigError(message);
 }
 
-function requestBytes(model: string, maxOutputTokens: number, context: CreativePlannerContext): Uint8Array {
+function plannerInput(context: CreativePlannerContext): string {
   try {
     const { protocolVersion, projectId, brief, catalogue, observation } = context;
     if (protocolVersion !== CREATIVE_PLANNER_PROTOCOL || typeof projectId !== "string" || !projectId.trim() ||
@@ -35,10 +35,7 @@ function requestBytes(model: string, maxOutputTokens: number, context: CreativeP
       ...(observation ? { observation: { toolId: observation.decision.toolId, toolVersion: observation.decision.toolVersion,
         ok: observation.result.ok } } : {}),
     };
-    return encoder.encode(JSON.stringify({
-      model, store: false, stream: false, max_output_tokens: maxOutputTokens, tools: [], tool_choice: "none",
-      text: { format: { type: "json_object" } }, instructions, input: JSON.stringify(input),
-    }));
+    return JSON.stringify(input);
   } catch {
     throw new CreativePlanningError("PLANNER_PROVIDER_CONTEXT_INVALID", "The scoped planning context cannot be sent");
   }
@@ -51,8 +48,8 @@ function observeReceipt(observer: OpenAIPlannerOptions["onReceipt"], receipt: Pr
   } catch { /* A receipt observer is best effort; its failures do not affect the proposal. */ }
 }
 
-/** Opt-in proposal adapter. Use planCreativeStep for local catalogue and input validation. */
-export function createOpenAIPlanner(config: OpenAIPlannerConfig, options: OpenAIPlannerOptions): CreativePlanner {
+/** Shared, bounded Responses transport for fixed local proposal protocols. It has no execution authority. */
+export function createOpenAIJsonProposalClient(config: OpenAIPlannerConfig, options: OpenAIPlannerOptions) {
   requireConfig(config && typeof config === "object" && options && typeof options === "object", "Supply explicit OpenAI planner configuration");
   const { model, limits } = config;
   const { apiKey, fetcher = globalThis.fetch, onReceipt } = options;
@@ -77,15 +74,23 @@ export function createOpenAIPlanner(config: OpenAIPlannerConfig, options: OpenAI
     throw error;
   }
 
-  return {
-    async propose(context, signal) {
-      const { output, receipt } = await ingress.invoke(requestBytes(model, maxOutputTokens, context), { signal });
-      observeReceipt(onReceipt, receipt);
-      if (receipt.outcome.status !== "succeeded") {
-        throw new CreativePlanningError(receipt.outcome.code, "OpenAI planner did not return a proposal");
-      }
-      if (!output) throw new CreativePlanningError("PROVIDER_RESPONSE_INVALID", "OpenAI planner returned no proposal text");
-      return decoder.decode(output);
-    },
+  return async (instructions: string, input: string, signal?: AbortSignal) => {
+    const body = encoder.encode(JSON.stringify({
+      model, store: false, stream: false, max_output_tokens: maxOutputTokens, tools: [], tool_choice: "none",
+      text: { format: { type: "json_object" } }, instructions, input,
+    }));
+    const { output, receipt } = await ingress.invoke(body, { signal });
+    observeReceipt(onReceipt, receipt);
+    if (receipt.outcome.status !== "succeeded") {
+      throw new CreativePlanningError(receipt.outcome.code, "OpenAI planner did not return a proposal");
+    }
+    if (!output) throw new CreativePlanningError("PROVIDER_RESPONSE_INVALID", "OpenAI planner returned no proposal text");
+    return decoder.decode(output);
   };
+}
+
+/** Opt-in proposal adapter. Use planCreativeStep for local catalogue and input validation. */
+export function createOpenAIPlanner(config: OpenAIPlannerConfig, options: OpenAIPlannerOptions): CreativePlanner {
+  const complete = createOpenAIJsonProposalClient(config, options);
+  return { async propose(context, signal) { return complete(instructions, plannerInput(context), signal); } };
 }

@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://xxbo.github.io/ScienceMotion-AI/schemas/source-linked-draft.schema.json",
+  "title": "ScienceMotion Source-Linked Draft Proposal",
+  "description": "A model candidate linking ordered narration and shot proposals to existing claim IDs. The host attaches evidence bindings after validation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "narration", "shots"],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "narration": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/narration" } },
+    "shots": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/shot" } }
+  },
+  "definitions": {
+    "nonBlank": { "type": "string", "pattern": "\\S" },
+    "kind": { "enum": ["factual", "illustrative"] },
+    "references": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/definitions/nonBlank" }
+    },
+    "narration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "text", "claimIds"],
+      "properties": {
+        "id": { "$ref": "#/definitions/nonBlank" },
+        "kind": { "$ref": "#/definitions/kind" },
+        "text": { "$ref": "#/definitions/nonBlank" },
+        "claimIds": { "$ref": "#/definitions/references" }
+      }
+    },
+    "shot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "intent", "narrationIds", "claimIds"],
+      "properties": {
+        "id": { "$ref": "#/definitions/nonBlank" },
+        "kind": { "$ref": "#/definitions/kind" },
+        "intent": { "$ref": "#/definitions/nonBlank" },
+        "narrationIds": { "$ref": "#/definitions/references" },
+        "claimIds": { "$ref": "#/definitions/references" }
+      }
+    }
+  }
+}

@@ -157,8 +157,8 @@ Offline acceptance covers missing captured evidence, an unsupported claim and a 
 | Step | Status | Completion evidence |
 | --- | --- | --- |
 | A — One LLM adapter | Implemented | Use one opt-in, bounded OpenAI Responses API adapter with the existing P1.4 planner. Check scoped proposals offline without executing them |
-| B — Source-linked drafts | Next | Produce a structured draft of narration and shot intent from the reviewed claim set. Each factual line identifies an input claim rather than inventing citation IDs |
-| C — Validation and approved handoff | Planned | Reject broken references, malformed proposals and out-of-scope edits. The existing Host applies approved changes by revision with no new renderer logic |
+| B — Source-linked drafts | Implemented | Produce structured narration and shot intent from selected, verified and approved claims. Keep factual text and disclosures separate and bind the draft to its source claims locally |
+| C — Validation and approved handoff | Next | Reject broken references, malformed proposals and out-of-scope edits. The existing Host applies approved changes by revision with no new renderer logic |
 | D — Live trial and replay | Planned | Record an opt-in live trial against the configured adapter and a separate deterministic replay. Distinguish validated structure and tool execution from editorial accuracy |
 
 ### A — One LLM adapter
@@ -173,7 +173,19 @@ Choose a pinned model compatible with a single completed assistant text output. 
 npm run accept:p3-3-a
 ```
 
-Acceptance checks scoped discovery and proposal validation in a disposable P1.4 Host without executing a proposal. It uses neither the live API nor operator credentials. CI runs it after the source correction checks and uploads `out/openai-planner-evidence/evidence.json` as `openai-planner-evidence`. P3.3-B adds source-linked drafts. The opt-in live trial and replay remain part of P3.3-D. [Adapter contract](../src/contracts/openai-planner.ts) · [Adapter](../src/platform/openai-planner.ts) · [P1.4 planner](../src/platform/creative-planner.ts) · [Acceptance script](../scripts/openai-planner-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml).
+Acceptance checks scoped discovery and proposal validation in a disposable P1.4 Host without executing a proposal. It uses neither the live API nor operator credentials. CI runs it after the source correction checks and uploads `out/openai-planner-evidence/evidence.json` as `openai-planner-evidence`. The opt-in live trial and replay remain part of P3.3-D. [Adapter contract](../src/contracts/openai-planner.ts) · [Adapter](../src/platform/openai-planner.ts) · [P1.4 planner](../src/platform/creative-planner.ts) · [Acceptance script](../scripts/openai-planner-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml).
+
+### B — Source-linked drafts
+
+`createOpenAISourceDraftGenerator(config, { apiKey, fetcher?, onReceipt? })` is an opt-in drafting interface over the same fixed, bounded OpenAI Responses API transport. Its `.draft({ brief, claimIds, episode, evidence, sourceBytes, review }, signal?)` call independently verifies the supplied P3.2-C review and only accepts explicitly selected claims. Factual claims must be supported and approved. An illustration must be approved, and its verified disclosure remains attached to the claim. The request sends the supplied brief and selected claim content, including the relevant scope, unit, caveats and disclosure. It does not forward captured source bytes, reviewer records, or local binding fingerprints and does not enable tools.
+
+The generated `1.0.0` proposal contains structured, separately labelled factual and illustrative narration and shot intent. Each item must cite selected claims matching its own kind. Shots can only link to existing narration in the same draft, and those links do not confer claim support in either direction. The provider does not assign status, provenance or permissions. Local code attaches the verified Episode content hash and exact claim bindings with status `draft`. The checks cover structure and links, not factual accuracy of generated text. No tool executes and no Episode, Project Graph or render is changed or published.
+
+```sh
+npm run accept:p3-3-b
+```
+
+Acceptance reuses the CPU-cache teaching Episode and retained source captures with an injected offline HTTP transport. CI runs it after the P3.3-A planner checks and uploads `out/source-linked-draft-evidence/evidence.json` as `source-linked-draft-evidence`. P3.3-C covers validation for handoff and explicit approval to apply the draft. The opt-in live trial and replay remain in D. [Draft contract](../src/contracts/source-linked-draft.ts) · [Schema](../schemas/source-linked-draft.schema.json) · [Generator](../src/platform/source-linked-draft.ts) · [Acceptance script](../scripts/source-linked-draft-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml).
 
 ## P3.4 — Segment TTS
 
