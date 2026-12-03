@@ -403,6 +403,18 @@ jobs:
           path: out/claim-review-update-evidence/evidence.json
           if-no-files-found: error
 
+      - name: Verify bounded OpenAI planner proposals offline
+        id: openai-planner
+        run: npm run accept:p3-3-a
+
+      - name: Upload OpenAI planner evidence
+        if: ${{ !cancelled() && (steps.openai-planner.outcome == 'success' || steps.openai-planner.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: openai-planner-evidence
+          path: out/openai-planner-evidence/evidence.json
+          if-no-files-found: error
+
       - name: Validate canonical project graph
         run: npm run validate:project
 

@@ -41,6 +41,7 @@
     "scripts/github-research-acceptance.ts",
     "scripts/claim-review-acceptance.ts",
     "scripts/claim-review-update-acceptance.ts",
+    "scripts/openai-planner-acceptance.ts",
     "scripts/integrated-creative-acceptance.ts",
     "scripts/creative-run-acceptance.ts",
     "scripts/creative-repair-acceptance.ts",

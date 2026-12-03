@@ -150,16 +150,30 @@ The report identifies added, removed or changed sources using metadata fingerpri
 npm run accept:p3-2-d
 ```
 
-Offline acceptance covers missing captured evidence, an unsupported claim and a synthetic worksheet correction. It checks that the old decision cannot validate with the corrected bytes, then compares a separately staged pending correction while confirming that an independent approval still matches despite shared downstream links. CI runs it after claim review and uploads `out/claim-review-update-evidence/evidence.json` as `claim-review-update-evidence`. This completes P3.2. P3.3-A takes up one bounded LLM adapter. [Comparison contract](../src/contracts/claim-review-update.ts) · [Comparison function](../src/platform/claim-review.ts) · [Acceptance script](../scripts/claim-review-update-acceptance.ts) · [Fixtures](../scripts/fixtures/p3-2-d/) · [CI workflow](../.github/workflows/video-engine.yml).
+Offline acceptance covers missing captured evidence, an unsupported claim and a synthetic worksheet correction. It checks that the old decision cannot validate with the corrected bytes, then compares a separately staged pending correction while confirming that an independent approval still matches despite shared downstream links. CI runs it after claim review and uploads `out/claim-review-update-evidence/evidence.json` as `claim-review-update-evidence`. This completes P3.2. [Comparison contract](../src/contracts/claim-review-update.ts) · [Comparison function](../src/platform/claim-review.ts) · [Acceptance script](../scripts/claim-review-update-acceptance.ts) · [Fixtures](../scripts/fixtures/p3-2-d/) · [CI workflow](../.github/workflows/video-engine.yml).
 
 ## P3.3 — LLM script and shot proposals
 
 | Step | Status | Completion evidence |
 | --- | --- | --- |
-| A — One LLM adapter | Next | Use a single configured adapter with the existing P1.4 planner for scoped proposals. A provider response cannot discover or execute a tool outside the granted catalogue |
-| B — Source-linked drafts | Planned | Produce a structured draft of narration and shot intent from the reviewed claim set. Each factual line identifies an input claim rather than inventing citation IDs |
+| A — One LLM adapter | Implemented | Use one opt-in, bounded OpenAI Responses API adapter with the existing P1.4 planner. Check scoped proposals offline without executing them |
+| B — Source-linked drafts | Next | Produce a structured draft of narration and shot intent from the reviewed claim set. Each factual line identifies an input claim rather than inventing citation IDs |
 | C — Validation and approved handoff | Planned | Reject broken references, malformed proposals and out-of-scope edits. The existing Host applies approved changes by revision with no new renderer logic |
 | D — Live trial and replay | Planned | Record an opt-in live trial against the configured adapter and a separate deterministic replay. Distinguish validated structure and tool execution from editorial accuracy |
+
+### A — One LLM adapter
+
+`createOpenAIPlanner(config, { apiKey, fetcher?, onReceipt? })` creates an opt-in adapter to pass to the existing `planCreativeStep`. The caller supplies an explicit concrete model ID and an API key. There is no fallback model. If explicitly invoked with the default transport, the adapter posts to `https://api.openai.com/v1/responses`, sends the configured credential as a bearer header, requests `store: false` and rejects redirects. An injected HTTP transport lets acceptance exercise the same protocol offline without using live settings or credentials. [Responses API reference](https://platform.openai.com/docs/api-reference/responses/create).
+
+The caller selects the brief approved for transmission. The request's planning context includes the brief, project ID, and only currently offered tools' IDs, versions, descriptions and input schemas. A prior observation contributes only the tool identity and whether it succeeded. The adapter does not attach source captures, observation bodies or diagnostics, and does not enable remote tools. Provider ingress limits requests, decision bytes, calls and concurrency, and handles deadlines and cancellation. Separate caps limit the HTTP response body and the requested output tokens.
+
+Choose a pinned model compatible with a single completed assistant text output. The adapter requires the exact returned model ID and rejects additional items, including reasoning and tool-call items. Its decision is an untrusted proposal. P1.4 discovery, exact tool versions and local input validation remain authoritative. The adapter does not execute tools or edit the project. The optional callback observes metadata-only provider ingress receipts. Receipt observation does not authorize a proposal or publish content.
+
+```sh
+npm run accept:p3-3-a
+```
+
+Acceptance checks scoped discovery and proposal validation in a disposable P1.4 Host without executing a proposal. It uses neither the live API nor operator credentials. CI runs it after the source correction checks and uploads `out/openai-planner-evidence/evidence.json` as `openai-planner-evidence`. P3.3-B adds source-linked drafts. The opt-in live trial and replay remain part of P3.3-D. [Adapter contract](../src/contracts/openai-planner.ts) · [Adapter](../src/platform/openai-planner.ts) · [P1.4 planner](../src/platform/creative-planner.ts) · [Acceptance script](../scripts/openai-planner-acceptance.ts) · [CI workflow](../.github/workflows/video-engine.yml).
 
 ## P3.4 — Segment TTS
 

@@ -203,6 +203,8 @@ Creative Host can opt into `SvgFfmpegProjectGraphRenderer` for a single shot of 
 
 `npm run accept:p3-2-d` checks missing evidence, an unsupported claim and a synthetic source correction. It compares two independently verified revisions to report affected narration, shots and captions, identify stale decisions and confirm unrelated approvals that remain identical. The comparison does not update a project or carry approvals forward. CI publishes `claim-review-update-evidence`. [P3.2-D negative and update evidence](docs/P3-PLAN.md#d--negative-and-update-evidence).
 
+`npm run accept:p3-3-a` exercises one opt-in OpenAI Responses API planner with an offline HTTP test double. The caller pins a model and chooses the brief to send. The existing planner validates any proposed tool against the current discovery results and input schema. Nothing is executed automatically. CI publishes `openai-planner-evidence` without a live OpenAI call. [P3.3-A one LLM adapter](docs/P3-PLAN.md#a--one-llm-adapter).
+
 ## Design and documentation
 
 Content generation and rendering remain independent. Creative tools share the canonical Project Graph; renderers interpret approved data without rewriting meaning. Track executable tools, catalogue entries and visually verified outputs separately.
