@@ -391,6 +391,18 @@ jobs:
           path: out/claim-review-evidence/evidence.json
           if-no-files-found: error
 
+      - name: Verify negative claim cases and source corrections
+        id: claim-review-update
+        run: npm run accept:p3-2-d
+
+      - name: Upload claim review update evidence
+        if: ${{ !cancelled() && (steps.claim-review-update.outcome == 'success' || steps.claim-review-update.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: claim-review-update-evidence
+          path: out/claim-review-update-evidence/evidence.json
+          if-no-files-found: error
+
       - name: Validate canonical project graph
         run: npm run validate:project
 
