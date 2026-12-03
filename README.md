@@ -205,6 +205,8 @@ Creative Host can opt into `SvgFfmpegProjectGraphRenderer` for a single shot of 
 
 `npm run accept:p3-3-a` exercises one opt-in OpenAI Responses API planner with an offline HTTP test double. The caller pins a model and chooses the brief to send. The existing planner validates any proposed tool against the current discovery results and input schema. Nothing is executed automatically. CI publishes `openai-planner-evidence` without a live OpenAI call. [P3.3-A one LLM adapter](docs/P3-PLAN.md#a--one-llm-adapter).
 
+`npm run accept:p3-3-b` checks structured narration and shot drafts from a caller-selected set of verified, approved claims. The draft keeps factual claims separate from disclosed illustrations and is locally bound to the verified claims and Episode revision. This checks structure and links, not the factual accuracy of generated text or approval to apply it. CI runs offline and publishes `source-linked-draft-evidence`. [P3.3-B source-linked drafts](docs/P3-PLAN.md#b--source-linked-drafts).
+
 ## Design and documentation
 
 Content generation and rendering remain independent. Creative tools share the canonical Project Graph; renderers interpret approved data without rewriting meaning. Track executable tools, catalogue entries and visually verified outputs separately.

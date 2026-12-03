@@ -119,6 +119,7 @@ P1.1's engineering gates have evidence; full visual closure is deferred to the f
 | 21c — implemented | P3.2-C claim links and review | Validate scoped assessments and explicit editorial decisions against verified citations. Distinguish evidence state from the decision and trace existing narration, shots and captions |
 | 21d — implemented | P3.2-D negative and update evidence | Reject missing evidence and unsupported approval, then compare a source correction to identify stale decisions and affected dependencies while verifying that unrelated approvals remain unchanged |
 | 22a — implemented | P3.3-A bounded OpenAI planner adapter | Feed one explicitly configured model a limited planning context and validate its proposed tool against the existing local catalogue. Exercise the adapter offline without applying changes |
+| 22b — implemented | P3.3-B source-linked drafts | Generate structured narration and shot intent from explicitly selected, verified and approved claims. Bind the draft to the reviewed inputs locally without approving or applying it |
 | Final acceptance workstream — deferred | Consolidated human effect review | Review both P1.1 fixtures and representative later outputs, record defects/fixes and final reviewed main evidence |
 
 Land each verified increment independently. I2 is a bounded measurement feature, not a new Studio UI or a general autonomous video critic. Additional infrastructure needs an acceptance case that depends on it.
@@ -195,7 +196,7 @@ Project/plugin operation remains trusted and single-writer. The [P1.2 first slic
 | P1.4 | A–C deliver proposal preflight, bounded execution and inspection-driven repair. D–E cover delivery checks and end-to-end acceptance. [P1.4 plan](P1.4-PLAN.md) |
 | P1.5 | A–D implemented, with cross-plugin composition, paired engine measurements and shared snapshot delivery and recovery. [P1.5 plan](P1.5-PLAN.md) |
 | P2 | Engineering complete across motion, Three.js and cinematography, simulation and Manim, multi-engine editing, Blender and audio delivery. Human presentation review remains in final acceptance. [P2 plan](P2-PLAN.md) |
-| P3 | P3.1, P3.2 and P3.3-A implemented. One bounded OpenAI planner is available by explicit opt-in and verified offline. P3.3-B takes up source-linked drafts. [P3 plan](P3-PLAN.md) |
+| P3 | P3.1, P3.2 and P3.3-A through B implemented. Bounded OpenAI planning and source-linked drafting are opt-in and verified offline. P3.3-C takes up validation and approved handoff. [P3 plan](P3-PLAN.md) |
 | P4 | Remote workers/storage, resumable/batch exports, metrics and optional Studio UI |
 
 Defer marketplace/distribution/signatures, automatic dependency solving, multi-plugin upgrade transactions, distributed storage/idempotency and elaborate GC scheduling until a demonstrated workflow needs them.
