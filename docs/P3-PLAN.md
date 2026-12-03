@@ -97,7 +97,7 @@ The acceptance checks legacy compatibility and verifies that previously approved
 | A — Reference intake | Implemented | Validate a standalone, manually supplied source list with version or retrieval date and page or section hints. Diagnose missing, blank and duplicate source IDs with paths |
 | B — One research adapter | Implemented | Retrieve one allowlisted public GitHub Markdown source at a pinned commit and path, verify the blob identity and capture an exact section excerpt without granting it any authority |
 | C — Claim links and review | Implemented | Validate scoped citation assessments and recorded decisions separately. Trace claim dependencies through existing narration, shot and caption links without changing the claim's meaning |
-| D — Negative and update evidence | Next | Demonstrate missing evidence, an unsupported claim and one source correction. Affected dependencies are identified explicitly and unrelated approvals stay unchanged |
+| D — Negative and update evidence | Implemented | Reject missing evidence and unsupported approval. Compare a source correction to identify affected claims and dependencies, plus unrelated approvals that remain valid and identical |
 
 ### A — Reference intake
 
@@ -138,13 +138,25 @@ The decision fingerprint binds the scoped claim, its own verified evidence and t
 npm run accept:p3-2-c
 ```
 
-The offline acceptance combines an existing-format CPU-cache teaching Episode, previously pinned source bytes and a synthetic competing estimate. CI runs it after GitHub retrieval and uploads `out/claim-review-evidence/evidence.json` as `claim-review-evidence`. P3.2-D takes up negative cases and source corrections. [Claim review contract](../src/contracts/claim-review.ts) · [Schema](../schemas/claim-review.schema.json) · [Verifier](../src/platform/claim-review.ts) · [Acceptance script](../scripts/claim-review-acceptance.ts) · [Fixtures](../scripts/fixtures/p3-2-c/) · [CI workflow](../.github/workflows/video-engine.yml).
+The offline acceptance combines an existing-format CPU-cache teaching Episode, previously pinned source bytes and a synthetic competing estimate. CI runs it after GitHub retrieval and uploads `out/claim-review-evidence/evidence.json` as `claim-review-evidence`. [Claim review contract](../src/contracts/claim-review.ts) · [Schema](../schemas/claim-review.schema.json) · [Verifier](../src/platform/claim-review.ts) · [Acceptance script](../scripts/claim-review-acceptance.ts) · [Fixtures](../scripts/fixtures/p3-2-c/) · [CI workflow](../.github/workflows/video-engine.yml).
+
+### D — Negative and update evidence
+
+`compareClaimReviewRevisions(before, after)` accepts two snapshots of the same Episode ID. Each supplies `{ episode, evidence, sourceBytes, review }` and must pass the P3.1-B evidence and P3.2-C claim review checks independently. A corrected capture does not validate an old decision bound to the previous source bytes. The caller stages the corrected revision with a pending review or its own fresh, valid decision before comparison.
+
+The report identifies added, removed or changed sources using metadata fingerprints and capture records. It also identifies added or removed claims and changes to a claim's scoped decision binding or explicit dependency links. Affected narration, shot and caption IDs include the relevant links on both sides, so removals remain visible. The report flags previous decisions that no longer bind. It identifies a retained approval only when the claim binding and verified approval record match exactly in both snapshots. The comparison is read-only. It does not copy or reopen reviews, approve material, update an Episode or Project Graph, or call a provider.
+
+```sh
+npm run accept:p3-2-d
+```
+
+Offline acceptance covers missing captured evidence, an unsupported claim and a synthetic worksheet correction. It checks that the old decision cannot validate with the corrected bytes, then compares a separately staged pending correction while confirming that an independent approval still matches despite shared downstream links. CI runs it after claim review and uploads `out/claim-review-update-evidence/evidence.json` as `claim-review-update-evidence`. This completes P3.2. P3.3-A takes up one bounded LLM adapter. [Comparison contract](../src/contracts/claim-review-update.ts) · [Comparison function](../src/platform/claim-review.ts) · [Acceptance script](../scripts/claim-review-update-acceptance.ts) · [Fixtures](../scripts/fixtures/p3-2-d/) · [CI workflow](../.github/workflows/video-engine.yml).
 
 ## P3.3 — LLM script and shot proposals
 
 | Step | Status | Completion evidence |
 | --- | --- | --- |
-| A — One LLM adapter | Planned | Use a single configured adapter with the existing P1.4 planner for scoped proposals. A provider response cannot discover or execute a tool outside the granted catalogue |
+| A — One LLM adapter | Next | Use a single configured adapter with the existing P1.4 planner for scoped proposals. A provider response cannot discover or execute a tool outside the granted catalogue |
 | B — Source-linked drafts | Planned | Produce a structured draft of narration and shot intent from the reviewed claim set. Each factual line identifies an input claim rather than inventing citation IDs |
 | C — Validation and approved handoff | Planned | Reject broken references, malformed proposals and out-of-scope edits. The existing Host applies approved changes by revision with no new renderer logic |
 | D — Live trial and replay | Planned | Record an opt-in live trial against the configured adapter and a separate deterministic replay. Distinguish validated structure and tool execution from editorial accuracy |

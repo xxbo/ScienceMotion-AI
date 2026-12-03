@@ -201,6 +201,8 @@ Creative Host can opt into `SvgFfmpegProjectGraphRenderer` for a single shot of 
 
 `npm run accept:p3-2-c` checks an opt-in claim review against verified source captures and citations. It reports evidence coverage separately from recorded editorial decisions and traces the claim through existing narration, shot and caption links. CI publishes `claim-review-evidence`. The verifier does not decide scientific truth or authorize a project edit. [P3.2-C claim links and review](docs/P3-PLAN.md#c--claim-links-and-review).
 
+`npm run accept:p3-2-d` checks missing evidence, an unsupported claim and a synthetic source correction. It compares two independently verified revisions to report affected narration, shots and captions, identify stale decisions and confirm unrelated approvals that remain identical. The comparison does not update a project or carry approvals forward. CI publishes `claim-review-update-evidence`. [P3.2-D negative and update evidence](docs/P3-PLAN.md#d--negative-and-update-evidence).
+
 ## Design and documentation
 
 Content generation and rendering remain independent. Creative tools share the canonical Project Graph; renderers interpret approved data without rewriting meaning. Track executable tools, catalogue entries and visually verified outputs separately.

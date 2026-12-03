@@ -5,12 +5,14 @@ import schema from "../../schemas/claim-review.schema.json";
 import type {
   ClaimReviewDependents, ClaimReviewEntry, ClaimReviewPackage, ClaimReviewTrace, ClaimReviewVerifiedCitation, VerifiedClaimReview,
 } from "../contracts/claim-review";
-import type { EditorialEvidencePackage } from "../contracts/editorial-evidence";
+import type { ClaimReviewImpact, ClaimReviewRevisionInput, ClaimReviewSourceChange, ClaimReviewUpdateReport } from "../contracts/claim-review-update";
+import type { EditorialEvidencePackage, EditorialSourceCapture } from "../contracts/editorial-evidence";
 import type { EpisodePackage } from "../contracts/episode";
 import { EditorialEvidenceError, hashEditorialClaimBinding, verifyEditorialEvidence } from "./editorial-evidence";
 
 type Diagnostic = "CLAIM_REVIEW_SCHEMA_INVALID" | "CLAIM_REVIEW_EPISODE_MISMATCH" | "CLAIM_REVIEW_REFERENCE_INVALID" |
-  "CLAIM_REVIEW_CLASSIFICATION_MISMATCH" | "CLAIM_REVIEW_APPROVAL_INVALID" | "CLAIM_REVIEW_DECISION_INVALID" | "CLAIM_REVIEW_STALE";
+  "CLAIM_REVIEW_CLASSIFICATION_MISMATCH" | "CLAIM_REVIEW_APPROVAL_INVALID" | "CLAIM_REVIEW_DECISION_INVALID" | "CLAIM_REVIEW_STALE" |
+  "CLAIM_REVIEW_UPDATE_EPISODE_MISMATCH";
 
 export class ClaimReviewError extends Error {
   constructor(readonly code: Diagnostic, message: string) { super(message); this.name = "ClaimReviewError"; }
@@ -110,6 +112,11 @@ function validReviewTime(text: string): boolean {
 /** Verify scoped decisions and derive dependency links. No factual judgment, authorization or write action. */
 export function verifyClaimReview(episode: EpisodePackage, evidence: unknown, sourceBytes: ReadonlyMap<string, Uint8Array>,
   reviewInput: unknown): VerifiedClaimReview {
+  return verifyRevision({ episode, evidence, sourceBytes, review: reviewInput }).result;
+}
+
+function verifyRevision({ episode, evidence, sourceBytes, review: reviewInput }: ClaimReviewRevisionInput):
+  { result: VerifiedClaimReview; captures: EditorialSourceCapture[] } {
   let originalEvidence: unknown, value: unknown;
   try { originalEvidence = copyCompanion(evidence); }
   catch { throw new EditorialEvidenceError("EDITORIAL_SCHEMA_INVALID", "Editorial evidence must be ordinary JSON data"); }
@@ -178,5 +185,78 @@ export function verifyClaimReview(episode: EpisodePackage, evidence: unknown, so
     summary.reviews[review.status]++;
     return trace;
   });
-  return { schemaVersion: "1.0.0", episode: { ...verified.episode }, claims: traces, summary };
+  return { result: { schemaVersion: "1.0.0", episode: { ...verified.episode }, claims: traces, summary }, captures: verified.sources };
+}
+
+const dependencyFields = ["narrationIds", "shotIds", "captionIds"] as const;
+const sortedIds = (ids: Iterable<string>) => [...new Set(ids)].sort();
+
+function sameDependents(before: ClaimReviewDependents, after: ClaimReviewDependents): boolean {
+  return dependencyFields.every(key => {
+    const ids = new Set(after[key]);
+    return before[key].length === ids.size && before[key].every(id => ids.has(id));
+  });
+}
+
+function claimState(row: ClaimReviewTrace) {
+  const { narrationIds, shotIds, captionIds } = row.dependents;
+  return { bindingHash: row.bindingHash, reviewStatus: row.review.status,
+    dependents: { narrationIds: sortedIds(narrationIds), shotIds: sortedIds(shotIds), captionIds: sortedIds(captionIds) } };
+}
+
+function sourceStates(episode: EpisodePackage, captures: EditorialSourceCapture[]) {
+  const byId = new Map(captures.map(capture => [capture.sourceId, capture]));
+  return new Map(episode.sources.map(source => {
+    const metadata = Object.fromEntries(Object.entries(source).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
+    const metadataHash = createHash("sha256").update(JSON.stringify(metadata)).digest("hex");
+    const capture = byId.get(source.id);
+    return [source.id, { metadataHash, ...(capture && { capture }) }] as const;
+  }));
+}
+
+/** Compare two independently verified revisions. The report never carries, revokes or creates a decision. */
+export function compareClaimReviewRevisions(before: ClaimReviewRevisionInput, after: ClaimReviewRevisionInput): ClaimReviewUpdateReport {
+  const previous = verifyRevision(before);
+  const oldSources = sourceStates(before.episode, previous.captures);
+  const current = verifyRevision(after);
+  const oldEpisode = previous.result.episode, newEpisode = current.result.episode;
+  requireReview(oldEpisode.id === newEpisode.id, "CLAIM_REVIEW_UPDATE_EPISODE_MISMATCH",
+    "Compare two revisions of the same Episode ID");
+
+  const newSources = sourceStates(after.episode, current.captures);
+  const changedSources: ClaimReviewSourceChange[] = [];
+  for (const sourceId of sortedIds([...oldSources.keys(), ...newSources.keys()])) {
+    const a = oldSources.get(sourceId), b = newSources.get(sourceId);
+    if (a && b && a.metadataHash === b.metadataHash && a.capture?.artifactId === b.capture?.artifactId &&
+        a.capture?.byteLength === b.capture?.byteLength && a.capture?.mediaType === b.capture?.mediaType) continue;
+    changedSources.push({ sourceId, change: !a ? "added" : !b ? "removed" : "changed",
+      ...(a && { before: a }), ...(b && { after: b }) });
+  }
+
+  const oldClaims = new Map(previous.result.claims.map(row => [row.claimId, row]));
+  const newClaims = new Map(current.result.claims.map(row => [row.claimId, row]));
+  const affectedClaims: ClaimReviewImpact[] = [], retainedApprovalIds: string[] = [];
+  const affected = { narrationIds: new Set<string>(), shotIds: new Set<string>(), captionIds: new Set<string>() };
+  for (const claimId of sortedIds([...oldClaims.keys(), ...newClaims.keys()])) {
+    const a = oldClaims.get(claimId), b = newClaims.get(claimId);
+    if (a?.review.status === "approved" && b?.review.status === "approved" && a.bindingHash === b.bindingHash &&
+        a.review.reviewerId === b.review.reviewerId && a.review.reviewedAt === b.review.reviewedAt &&
+        a.review.note === b.review.note) retainedApprovalIds.push(claimId);
+
+    const change = !a ? "added" : !b ? "removed" : a.bindingHash !== b.bindingHash ? "binding-changed" :
+      !sameDependents(a.dependents, b.dependents) ? "dependencies-changed" : undefined;
+    if (!change) continue;
+    affectedClaims.push({ claimId, change, ...(a && { before: claimState(a) }), ...(b && { after: claimState(b) }),
+      previousDecisionNoLongerApplies: !!a && a.review.status !== "pending" && (change === "removed" || change === "binding-changed") });
+    for (const key of dependencyFields) {
+      for (const id of a?.dependents[key] ?? []) affected[key].add(id);
+      for (const id of b?.dependents[key] ?? []) affected[key].add(id);
+    }
+  }
+
+  return { schemaVersion: "1.0.0", episodeId: oldEpisode.id,
+    beforeContentHash: oldEpisode.contentHash, afterContentHash: newEpisode.contentHash,
+    changedSources, affectedClaims, retainedApprovalIds,
+    affectedDependents: { narrationIds: sortedIds(affected.narrationIds), shotIds: sortedIds(affected.shotIds),
+      captionIds: sortedIds(affected.captionIds) } };
 }
